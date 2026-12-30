@@ -25,14 +25,14 @@ async def use(hass, name: str, **inputs) -> None:
 
 async def test_ambience(hass, config_dir) -> None:
     on = async_mock_service(hass, "light", "turn_on")
-    hass.states.async_set("sensor.a", "none")
-    await use(hass, "lights_follow_ambience", ambience="sensor.a", lights={"entity_id": "light.x"})
-    hass.states.async_set("sensor.a", "forest-night")
+    hass.states.async_set("select.a", "none")
+    await use(hass, "lights_follow_ambience", ambience="select.a", lights={"entity_id": "light.x"})
+    hass.states.async_set("select.a", "forest-night")
     await hass.async_block_till_done()
-    hass.states.async_set("sensor.a", "own-1234abcd")
+    hass.states.async_set("select.a", "own-1234abcd")
     await hass.async_block_till_done()
     for state in ("unavailable", "storm"):
-        hass.states.async_set("sensor.a", state)
+        hass.states.async_set("select.a", state)
         await hass.async_block_till_done()
     assert [c.data["rgb_color"] for c in on] == [[20, 80, 60], [255, 200, 140]]
 

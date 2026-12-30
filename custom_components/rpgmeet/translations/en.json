@@ -78,11 +78,21 @@
       "turn": {
         "name": "Turn"
       },
-      "ambience": {
-        "name": "Ambience"
+      "last_roll": {
+        "name": "Last roll"
       },
-      "background": {
-        "name": "Background"
+      "spotlight": {
+        "name": "Spotlight"
+      },
+      "trackers": {
+        "name": "Trackers",
+        "unit_of_measurement": "trackers"
+      },
+      "timer": {
+        "name": "Timer ends"
+      },
+      "next_session": {
+        "name": "Next session"
       }
     },
     "event": {
@@ -93,13 +103,25 @@
             "state": {
               "roll": "Roll",
               "natural_20": "Natural 20",
-              "natural_1": "Natural 1"
+              "natural_1": "Natural 1",
+              "card": "Card played"
             }
           }
         }
       },
       "sound": {
         "name": "Sound effect"
+      },
+      "arrival": {
+        "name": "Arrivals",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "joined": "Joined",
+              "left": "Left"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -122,12 +144,51 @@
     "select": {
       "scene": {
         "name": "Scene"
+      },
+      "background": {
+        "name": "Background",
+        "state": {
+          "none": "None",
+          "wood": "Wood",
+          "felt": "Felt",
+          "slate": "Slate",
+          "parchment": "Parchment",
+          "starry": "Starry night",
+          "tavern": "Tavern",
+          "custom": "Own picture"
+        }
+      },
+      "ambience": {
+        "name": "Ambience",
+        "state": {
+          "none": "None",
+          "rain": "Rain",
+          "storm": "Storm",
+          "wind": "Wind",
+          "forest-day": "Forest by day",
+          "forest-night": "Forest at night",
+          "campfire": "Campfire",
+          "tavern": "Tavern",
+          "market": "Market",
+          "cave": "Cave",
+          "sea": "Sea",
+          "river": "River",
+          "battle": "Battle"
+        }
+      }
+    },
+    "media_player": {
+      "music": {
+        "name": "Music"
       }
     }
   },
   "exceptions": {
     "no_table": {
       "message": "That RPG Meet table is not set up."
+    },
+    "no_tracker": {
+      "message": "The table has no tracker called {name}."
     }
   },
   "services": {
@@ -193,7 +254,7 @@
     },
     "roll": {
       "name": "Roll dice",
-      "description": "Rolls at the table, as you, for everyone to see. Can give the result back to the automation.",
+      "description": "Rolls at the table, as you. Can give the result back to the automation.",
       "fields": {
         "device_id": {
           "name": "Table",
@@ -202,6 +263,46 @@
         "formula": {
           "name": "Dice",
           "description": "One kind of dice and a bonus, such as d20, 4d6 or 2d6+3."
+        },
+        "secret": {
+          "name": "Secret",
+          "description": "Only you see it at the table."
+        }
+      }
+    },
+    "set_picture": {
+      "name": "Show a picture",
+      "description": "Puts a picture behind the videos, for everyone.",
+      "fields": {
+        "device_id": {
+          "name": "Table",
+          "description": "The table to act at."
+        },
+        "picture": {
+          "name": "Picture",
+          "description": "A place in English, and RPG Meet finds a free picture of it. Or an https link to a picture."
+        }
+      }
+    },
+    "change_tracker": {
+      "name": "Change a tracker",
+      "description": "Fills a clock, adds or takes tokens, or adds seconds to a timer.",
+      "fields": {
+        "device_id": {
+          "name": "Table",
+          "description": "The table to act at."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The tracker's name at the table."
+        },
+        "by": {
+          "name": "Change by",
+          "description": "How much to add; less than 0 takes away."
+        },
+        "value": {
+          "name": "Set to",
+          "description": "The new value, instead of a change."
         }
       }
     }

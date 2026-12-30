@@ -26,6 +26,13 @@ class FakeTable:
             "background.changed": {"id": "tavern"},
             "sounds.changed": {"ambience": ["rain", "storm"], "by": "Ada", "own": []},
             "initiative.changed": {"entries": [{"id": "a", "name": "Goblin", "owner": "Ada"}], "turn": "a", "round": 2, "roster": []},
+            "music.changed": {"media": {"provider": "youtube", "id": "abcdefghijk"}, "playing": True, "position": 3.5, "at": 1767225600000, "by": "Ada"},
+            "trackers.changed": {"now": 0, "trackers": [
+                {"id": "t1", "name": "Alarm", "kind": "clock", "value": 2, "size": 6},
+                {"id": "t2", "name": "Door", "kind": "timer", "value": 0, "size": 60, "endsAt": 1767225660000},
+            ]},
+            "spotlight.changed": {"peerId": "p1"},
+            "nextSession.changed": {"options": [{"at": 1767225600000, "yes": ["Ada"], "mine": True}], "picked": 1767225600000, "minutes": 180, "weekly": False},
         }
         self.scenes = {"scenes": [{"name": "Tavern"}, {"name": "Boss / fight"}], "current": "Tavern"}
         self.token = "rpgm_good"
@@ -89,7 +96,7 @@ async def table(aiohttp_server, socket_enabled, monkeypatch):
 async def entry(hass, table, monkeypatch):
     """The table "dragons", set up."""
     monkeypatch.setattr(session, "SCENES_DELAY", 0)
-    entry = MockConfigEntry(domain="rpgmeet", version=2, title="Ada", unique_id="u1", data={"token": "rpgm_good"}, options={"tables": {"dragons": "dragons"}})
+    entry = MockConfigEntry(domain="rpgmeet", version=3, title="Ada", unique_id="u1", data={"token": "rpgm_good"}, options={"tables": {"dragons": "dragons"}})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

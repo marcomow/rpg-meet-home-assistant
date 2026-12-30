@@ -13,8 +13,9 @@ from .const import BASE_URL
 
 # The live events this integration uses.
 EVENTS = [
-    "background.changed", "initiative.changed", "person.joined", "person.left",
-    "person.changed", "roll.created", "sound.played", "sounds.changed",
+    "background.changed", "initiative.changed", "music.changed", "nextSession.changed", "person.changed",
+    "person.joined", "person.left", "roll.created", "sound.played", "sounds.changed", "spotlight.changed",
+    "trackers.changed",
 ]
 # Refusals that trying again soon does not change (a locked table); any other is tried again.
 REFUSED = {403: "refused", 404: "refused", 422: "refused"}

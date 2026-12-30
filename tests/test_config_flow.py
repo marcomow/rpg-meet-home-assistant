@@ -59,9 +59,11 @@ async def test_from_one_entry_per_table(hass, table) -> None:
     entry.add_to_hass(hass)
     old = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("rpgmeet", "dragons")}, name="Dragons")
     er.async_get(hass).async_get_or_create("sensor", "rpgmeet", "dragons_people", config_entry=entry, device_id=old.id, suggested_object_id="dragons_people")
+    er.async_get(hass).async_get_or_create("sensor", "rpgmeet", "u1_dragons_ambience", config_entry=entry, suggested_object_id="dragons_ambience")
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert (entry.title, entry.unique_id, entry.data, entry.options) == ("Ada", "u1", {"token": "rpgm_good"}, {"tables": {"dragons": "Dragons"}})
     assert devices(hass) == ["Dragons"]
     assert er.async_get(hass).async_get("sensor.dragons_people").unique_id == "u1_dragons_people"
+    assert er.async_get(hass).async_get("sensor.dragons_ambience") is None  # now a list to pick from
     await hass.config_entries.async_unload(entry.entry_id)

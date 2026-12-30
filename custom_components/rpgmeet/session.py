@@ -21,7 +21,11 @@ type RpgMeetConfigEntry = ConfigEntry[dict[str, TableSession]]
 PARTS = {
     "background.changed": "background",
     "initiative.changed": "initiative",
+    "music.changed": "music",
+    "nextSession.changed": "next_session",
     "sounds.changed": "sounds",
+    "spotlight.changed": "spotlight",
+    "trackers.changed": "trackers",
 }
 # After these the saved scenes are read again, once things are quiet for a moment (seconds).
 RELOADS_SCENES = {"connected", "background.changed", "sounds.changed", "person.joined", "person.left"}
@@ -42,6 +46,7 @@ class TableSession:
         self.connected = False
         self.state: dict[str, Any] = {}
         self.scenes: dict[str, Any] = {}
+        self.last_roll: dict[str, Any] = {}
         self._listeners: list[Callable[[], None]] = []
         self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
         self._scenes_task: asyncio.Task[None] | None = None
@@ -64,6 +69,11 @@ class TableSession:
     def _changed(self) -> None:
         for listener in list(self._listeners):
             listener()
+
+    @callback
+    def _tell(self, event: str, data: dict[str, Any]) -> None:
+        for listener in list(self._event_listeners):
+            listener(event, data)
 
     async def act(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         """Do something at the table; gives its answer."""
@@ -152,9 +162,15 @@ class TableSession:
                 self.state["people"] = [p for p in people if p["peerId"] != data["peerId"]]
                 if event == "person.joined":
                     self.state["people"].append(data)
-        elif event in ("roll.created", "sound.played"):
-            for listener in list(self._event_listeners):
-                listener(event, data)
+                self._tell(event, data)
+        elif event == "roll.created":
+            # Secret rolls are never sent; one must not light up the room if it ever were.
+            if data.get("hidden") or not data.get("dice"):
+                return
+            self.last_roll = data
+            self._tell(event, data)
+        elif event == "sound.played":
+            self._tell(event, data)
         else:
             return
         # Saving a scene is told to nobody: read the list again whenever something moves at the table.

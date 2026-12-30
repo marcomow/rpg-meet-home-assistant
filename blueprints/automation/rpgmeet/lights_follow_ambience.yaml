@@ -5,12 +5,12 @@ blueprint:
   source_url: https://github.com/marcomow/rpg-meet-home-assistant/blob/main/blueprints/automation/rpgmeet/lights_follow_ambience.yaml
   input:
     ambience:
-      name: Ambience sensor
+      name: Ambience
       selector:
         entity:
           filter:
             - integration: rpgmeet
-              domain: sensor
+              domain: select
     lights:
       name: Lights
       selector:

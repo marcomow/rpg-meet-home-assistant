@@ -33,17 +33,38 @@ Your home reacts whenever someone plays at the table, also when you are not ther
 |---|---|
 | In session | On while someone is at the table. Use it to get the room ready: "when it turns on, dim the lights". |
 | People | How many are there; `names` lists them. |
-| Turn | Whose turn it is; `player` and `round` too. |
-| Ambience | The ambience loop started last, such as `storm` or `tavern`; `playing` lists them all. |
-| Background | The background, such as `starry`. |
-| Roll | Fires on every roll all can see: `roll`, `natural_20` or `natural_1`, with the player and the total. |
-| Sound effect | Fires on every sound effect: `thunder`, `door-creak` and so on. |
+| Arrivals | Fires when someone comes or goes: `joined` or `left`, with the player. |
+| Roll | Fires on every roll all can see: `roll`, `natural_20`, `natural_1` or `card`. See below for its details. |
+| Last roll | The same roll in words, such as `2d6 (4, 3) + 3 = 10`. |
 | Scene | Your saved scenes: pick one to play it. A scene saved during the game appears the next time someone comes, leaves, or the background or ambience changes. |
+| Background | The background; pick another one. |
+| Ambience | The loop started last, such as `storm` or `tavern`; `playing` lists them all. Picking one plays it alone. |
+| Music | What plays for everyone, from YouTube or Spotify: play, pause, stop, or play another link. It plays on the players' devices, not in your home. |
+| Sound effect | Fires on every sound effect: `thunder`, `door-creak` and so on. |
+| Turn | Whose turn it is; `player` and `round` too. |
+| Spotlight | Who is in the spotlight. |
+| Trackers | How many clocks, token counts and timers there are; `trackers` lists them with their values. |
+| Timer ends | When the first running timer ends. |
+| Next session | When you play next; `options` lists the times while you are still voting. |
 | Next scene, Next turn, Roll a d20, Pause the table, Resume the table | Buttons. |
+
+A roll tells an automation:
+
+| Attribute | Example |
+|---|---|
+| `player` | `Ada` |
+| `text` | `2d6 (4, 3) + 3 = 10` |
+| `total`, `modifier` | `10`, `3` |
+| `dice` | `["d6"]` |
+| `results` | `[{"die": "d6", "count": 2, "results": [4, 3]}]` |
+| `label` | what the roll was for, when the player's sheet says so |
+| `physical` | `true` for a real die typed in |
+
+Dice with symbols, such as Genesys dice, are named without their result.
 
 With two d20s for advantage, a roll counts as `natural_20` or `natural_1` only when it says which die to keep. In some games a low d20 is the good one: swap the colours in the automation there.
 
-Next scene plays your own saved scenes, in order. Rolls are made as you, and everyone at the table sees them.
+Next scene plays your own saved scenes, in order. Rolls are made as you.
 
 A wall switch that plays a scene:
 
@@ -58,7 +79,13 @@ actions:
       scene: The boss fight
 ```
 
-Actions for automations, wall switches and voice commands: `rpgmeet.play_scene`, `rpgmeet.roll` (such as `2d6+3`), `rpgmeet.play_sound`, `rpgmeet.set_ambience` and `rpgmeet.start_timer`.
+Actions for automations, wall switches and voice commands:
+
+- `rpgmeet.play_scene`: one of your saved scenes, by name
+- `rpgmeet.roll`: such as `2d6+3`, for all to see or secret; it can give the result back
+- `rpgmeet.play_sound` and `rpgmeet.set_ambience`
+- `rpgmeet.set_picture`: a place in words, such as "ruined castle", or a link to a picture
+- `rpgmeet.start_timer` and `rpgmeet.change_tracker`
 
 Secret rolls and hidden notes never reach Home Assistant. Neither does the pause button: it is a safety tool, and nobody's lights should tell who needed a break.
 

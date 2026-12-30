@@ -28,6 +28,10 @@ roll:
       example: 2d6+3
       selector:
         text:
+    secret:
+      default: false
+      selector:
+        boolean:
 set_ambience:
   fields:
     device_id: *table
@@ -51,3 +55,33 @@ start_timer:
       required: true
       selector:
         duration:
+set_picture:
+  fields:
+    device_id: *table
+    picture:
+      required: true
+      example: ruined castle at night
+      selector:
+        text:
+change_tracker:
+  fields:
+    device_id: *table
+    name:
+      required: true
+      example: Alarm
+      selector:
+        text:
+    by:
+      example: 1
+      selector:
+        number:
+          min: -100
+          max: 100
+          mode: box
+    value:
+      example: 0
+      selector:
+        number:
+          min: 0
+          max: 1000
+          mode: box

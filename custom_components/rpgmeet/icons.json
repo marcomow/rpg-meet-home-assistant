@@ -7,11 +7,20 @@
       "turn": {
         "default": "mdi:sword-cross"
       },
-      "ambience": {
-        "default": "mdi:weather-lightning-rainy"
+      "last_roll": {
+        "default": "mdi:dice-multiple"
       },
-      "background": {
-        "default": "mdi:image"
+      "spotlight": {
+        "default": "mdi:spotlight-beam"
+      },
+      "trackers": {
+        "default": "mdi:chart-donut"
+      },
+      "timer": {
+        "default": "mdi:timer-sand"
+      },
+      "next_session": {
+        "default": "mdi:calendar-clock"
       }
     },
     "event": {
@@ -20,6 +29,9 @@
       },
       "sound": {
         "default": "mdi:volume-high"
+      },
+      "arrival": {
+        "default": "mdi:door-open"
       }
     },
     "button": {
@@ -42,6 +54,17 @@
     "select": {
       "scene": {
         "default": "mdi:movie-open"
+      },
+      "ambience": {
+        "default": "mdi:weather-lightning-rainy"
+      },
+      "background": {
+        "default": "mdi:image"
+      }
+    },
+    "media_player": {
+      "music": {
+        "default": "mdi:music"
       }
     }
   },
@@ -60,6 +83,12 @@
     },
     "roll": {
       "service": "mdi:dice-multiple"
+    },
+    "set_picture": {
+      "service": "mdi:image"
+    },
+    "change_tracker": {
+      "service": "mdi:chart-donut"
     }
   }
 }

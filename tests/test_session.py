@@ -7,7 +7,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.rpgmeet import session as session_module
-from custom_components.rpgmeet.event import natural
+from custom_components.rpgmeet.dice import natural, text
 
 PEOPLE = "sensor.dragons_people"
 
@@ -30,24 +30,29 @@ def state(hass):
 
 
 async def test_follow(hass, table, entry, state) -> None:
-    await until(lambda: state("sensor.dragons_ambience") == "storm")
+    await until(lambda: state("select.dragons_ambience") == "storm")
     assert state("sensor.dragons_turn") == "Goblin"
-    assert state("sensor.dragons_background") == "tavern"
+    assert state("select.dragons_background") == "tavern"
     assert state("sensor.dragons_people") == "1"
     assert state("binary_sensor.dragons_in_session") == "on"
 
     await table.send("sounds.changed", {"ambience": [], "by": "Ada", "own": []})
-    await until(lambda: state("sensor.dragons_ambience") == "none")
+    await until(lambda: state("select.dragons_ambience") == "none")
     await table.send("something.new", {"x": 1})
     await table.send("roll.created", {"id": 1, "by": {"nickname": "Ada"}, "total": 23, "dice": [{"die": "D20", "name": "d20", "sides": 20, "values": [20]}]})
     await until(lambda: state("event.dragons_roll") not in ("unknown", "unavailable"))
-    assert hass.states.get("event.dragons_roll").attributes["event_type"] == "natural_20"
+    roll = hass.states.get("event.dragons_roll").attributes
+    assert roll["event_type"] == "natural_20"
+    assert (roll["player"], roll["dice"], roll["results"]) == ("Ada", ["d20"], [{"die": "d20", "count": 1, "results": [20]}])
+    assert state("sensor.dragons_last_roll") == roll["text"] == "1d20 (20) = 23"
     await table.send("sound.played", {"id": "thunder", "by": "Ada"})
     await until(lambda: hass.states.get("event.dragons_sound_effect").attributes["event_type"] == "thunder")
     await table.send("person.joined", {"peerId": "p2", "nickname": "Bo"})
     await until(lambda: state("sensor.dragons_people") == "2")
     await table.send("person.left", {"peerId": "p1", "nickname": "Ada"})
     await until(lambda: hass.states.get("sensor.dragons_people").attributes["names"] == ["Bo"])
+    arrival = hass.states.get("event.dragons_arrivals").attributes
+    assert (arrival["event_type"], arrival["player"]) == ("left", "Ada")
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await until(lambda: table.sockets[-1].closed)
@@ -145,7 +150,7 @@ async def test_roll_and_play_scene_actions(hass, table, entry) -> None:
     assert result == {"total": 17}
     assert table.calls == [
         ("POST", "/tables/dragons/rolls", {"formula": "d20"}),
-        ("POST", "/tables/dragons/rolls", {"formula": "2d6+3"}),
+        ("POST", "/tables/dragons/rolls", {"formula": "2d6+3", "hidden": False}),
         ("POST", "/tables/dragons/scenes/Tavern/apply", {}),
     ]
 
@@ -161,3 +166,41 @@ def test_natural() -> None:
     assert natural({"dice": [{"die": "OGL5eDie", "name": "d20", "sides": 20, "faces": [19]}]}) == 20
     assert natural({"dice": [{"die": "PolyDie", "name": "d20", "values": ["1"]}]}) == 1
     assert natural({"dice": [{"name": "d6", "sides": 6, "values": [1]}]}) is None
+
+
+def test_text() -> None:
+    assert text({"dice": [{"die": "PolyDie", "name": "d6", "count": 2, "values": [4, 3]}], "modifier": 3, "total": 10}) == "2d6 (4, 3) + 3 = 10"
+    assert text({"dice": [{"die": "PolyDie", "name": "d20", "values": ["7"]}], "label": "Stealth", "modifier": -1, "total": 6}) == "Stealth: 1d20 (7) - 1 = 6"
+    assert text({"dice": [{"die": "FudgeDie", "name": "fudge", "count": 4, "faces": [0, 2, 4, 5]}]}) == "4 fudge (+, -, 0, 0)"
+    assert text({"dice": [{"die": "GenesysDie", "name": "boost", "count": 1, "faces": [2]}]}) == "1 boost"
+
+
+async def test_more_of_the_table(hass, table, entry, state) -> None:
+    await until(lambda: state("media_player.dragons_music") == "playing")
+    music = hass.states.get("media_player.dragons_music").attributes
+    assert (music["app_name"], music["media_content_id"]) == ("YouTube", "https://www.youtube.com/watch?v=abcdefghijk")
+    assert state("sensor.dragons_spotlight") == "Ada"
+    assert state("sensor.dragons_timer_ends") == "2026-01-01T00:01:00+00:00"
+    assert state("sensor.dragons_next_session") == "2026-01-01T00:00:00+00:00"
+    assert state("sensor.dragons_trackers") == "2"
+
+    async def call(domain, service, **data):
+        await hass.services.async_call(domain, service, data, blocking=True)
+    await call("media_player", "media_pause", entity_id="media_player.dragons_music")
+    await call("media_player", "play_media", entity_id="media_player.dragons_music", media_content_type="music", media_content_id="https://youtu.be/abcdefghijk")
+    await call("select", "select_option", entity_id="select.dragons_background", option="starry")
+    await call("select", "select_option", entity_id="select.dragons_ambience", option="cave")
+    await call("select", "select_option", entity_id="select.dragons_ambience", option="none")
+    await call("rpgmeet", "set_picture", **device(hass), picture="ruined castle")
+    await call("rpgmeet", "change_tracker", **device(hass), name="alarm", by=1)
+    assert table.calls == [
+        ("PUT", "/tables/dragons/music", {"playing": False}),
+        ("PUT", "/tables/dragons/music", {"url": "https://youtu.be/abcdefghijk", "playing": True}),
+        ("PUT", "/tables/dragons/background", {"id": "starry"}),
+        ("PUT", "/tables/dragons/sounds", {"ambience": ["cave"]}),
+        ("PUT", "/tables/dragons/sounds", {"ambience": []}),
+        ("PUT", "/tables/dragons/background", {"id": "custom", "image": "find: ruined castle"}),
+        ("PATCH", "/tables/dragons/trackers/t1", {"by": 1}),
+    ]
+    with pytest.raises(HomeAssistantError):
+        await call("rpgmeet", "change_tracker", **device(hass), name="nothing", by=1)

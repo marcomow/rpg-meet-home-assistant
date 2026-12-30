@@ -39,7 +39,7 @@ def _tables_schema(tables: dict[str, str], chosen: list[str]) -> vol.Schema:
 class RpgMeetConfigFlow(ConfigFlow, domain=DOMAIN):
     """Ask for a token, then for the tables."""
 
-    VERSION = 2
+    VERSION = 3
 
     def __init__(self) -> None:
         self._token = ""
