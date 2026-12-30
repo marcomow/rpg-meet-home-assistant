@@ -26,6 +26,7 @@ class FakeTable:
             "sounds.changed": {"ambience": ["rain", "storm"], "by": "Ada", "own": []},
             "initiative.changed": {"entries": [{"id": "a", "name": "Goblin", "owner": "Ada"}], "turn": "a", "round": 2, "roster": []},
         }
+        self.scenes = {"scenes": [{"name": "Tavern"}, {"name": "Boss / fight"}], "current": "Tavern"}
         self.token = "rpgm_good"
         self.refuse: int | None = None
         self.sockets: list[web.WebSocketResponse] = []
@@ -53,8 +54,10 @@ class FakeTable:
             async for _ in ws:
                 pass
             return ws
+        if request.method == "GET" and path.endswith("/scenes"):
+            return web.json_response(self.scenes)
         self.calls.append((request.method, path, await request.json()))
-        return web.json_response({})
+        return web.json_response({"total": 17} if path.endswith("/rolls") else {})
 
     async def send(self, event: str, data) -> None:
         """Tell the last listener."""

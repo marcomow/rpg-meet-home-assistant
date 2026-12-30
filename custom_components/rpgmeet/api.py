@@ -73,6 +73,10 @@ class RpgMeetClient:
         """Run an action at the table."""
         return await self._call(method, f"/tables/{quote(table, safe='')}{path}", body or {})
 
+    async def scenes(self, table: str) -> dict[str, Any]:
+        """This account's saved scenes at the table, and the one played last."""
+        return await self._call("GET", f"/tables/{quote(table, safe='')}/scenes")
+
     async def listen(self, table: str) -> AsyncGenerator[dict[str, Any]]:
         """Yield the table's live events until the connection ends; "connected" comes first."""
         url = f"{BASE_URL}/api/v1/tables/{quote(table, safe='')}/events?events={','.join(EVENTS)}"

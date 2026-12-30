@@ -12,6 +12,22 @@ play_sound:
         select:
           custom_value: true
           options: [door-creak, door-slam, knock, sword-clash, arrow, punch, explosion, thunder, spell, roar, wolf-howl, horse, scream, bell, war-horn, coins, glass, heartbeat]
+play_scene:
+  fields:
+    config_entry_id: *entry
+    scene:
+      required: true
+      example: The boss fight
+      selector:
+        text:
+roll:
+  fields:
+    config_entry_id: *entry
+    formula:
+      required: true
+      example: 2d6+3
+      selector:
+        text:
 set_ambience:
   fields:
     config_entry_id: *entry

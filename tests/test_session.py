@@ -144,6 +144,29 @@ async def test_actions(hass, table, entry) -> None:
         await hass.services.async_call("button", "press", {"entity_id": "button.dragons_next_turn"}, blocking=True)
 
 
+async def test_scenes(hass, table, entry, state) -> None:
+    await turn(hass, True)
+    await until(lambda: state("select.dragons_scene") == "Tavern")
+    assert hass.states.get("select.dragons_scene").attributes["options"] == ["Tavern", "Boss / fight"]
+    table.scenes["current"] = "Boss / fight"
+    await hass.services.async_call("select", "select_option", {"entity_id": "select.dragons_scene", "option": "Boss / fight"}, blocking=True)
+    assert table.calls == [("POST", "/tables/dragons/scenes/Boss / fight/apply", {})]
+    assert state("select.dragons_scene") == "Boss / fight"
+
+
+async def test_roll_and_play_scene_actions(hass, table, entry) -> None:
+    target = {"config_entry_id": entry.entry_id}
+    await hass.services.async_call("button", "press", {"entity_id": "button.dragons_roll_a_d20"}, blocking=True)
+    result = await hass.services.async_call("rpgmeet", "roll", {**target, "formula": "2d6+3"}, blocking=True, return_response=True)
+    await hass.services.async_call("rpgmeet", "play_scene", {**target, "scene": "Tavern"}, blocking=True)
+    assert result == {"total": 17}
+    assert table.calls == [
+        ("POST", "/tables/dragons/rolls", {"formula": "d20"}),
+        ("POST", "/tables/dragons/rolls", {"formula": "2d6+3"}),
+        ("POST", "/tables/dragons/scenes/Tavern/apply", {}),
+    ]
+
+
 def test_natural() -> None:
     def roll(*values, **group):
         return {"dice": [{"name": "d20", "sides": 20, "values": list(values)}], "group": group}

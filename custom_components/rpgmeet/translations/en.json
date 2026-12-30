@@ -102,6 +102,14 @@
       },
       "resume": {
         "name": "Resume the table"
+      },
+      "roll_d20": {
+        "name": "Roll a d20"
+      }
+    },
+    "select": {
+      "scene": {
+        "name": "Scene"
       }
     }
   },
@@ -154,6 +162,34 @@
         "duration": {
           "name": "Duration",
           "description": "How long it runs."
+        }
+      }
+    },
+    "play_scene": {
+      "name": "Play a scene",
+      "description": "Plays one of your saved scenes for everyone.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Table",
+          "description": "The table to act at."
+        },
+        "scene": {
+          "name": "Scene",
+          "description": "The name of the scene, as you saved it."
+        }
+      }
+    },
+    "roll": {
+      "name": "Roll dice",
+      "description": "Rolls at the table, as you, for everyone to see. Can give the result back to the automation.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Table",
+          "description": "The table to act at."
+        },
+        "formula": {
+          "name": "Dice",
+          "description": "One kind of dice and a bonus, such as d20, 4d6 or 2d6+3."
         }
       }
     }

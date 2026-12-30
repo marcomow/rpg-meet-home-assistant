@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import voluptuous as vol
 from homeassistant.const import CONF_TOKEN, Platform
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -14,7 +14,7 @@ from .api import RpgMeetClient
 from .const import CONF_TABLE, DOMAIN
 from .session import RpgMeetConfigEntry, TableSession
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 ENTRY = {vol.Required("config_entry_id"): cv.string}
@@ -42,11 +42,21 @@ async def _start_timer(call: ServiceCall) -> None:
     })
 
 
+async def _play_scene(call: ServiceCall) -> None:
+    await _session(call).play_scene(call.data["scene"])
+
+
+async def _roll(call: ServiceCall) -> ServiceResponse:
+    return await _session(call).act("POST", "/rolls", {"formula": call.data["formula"]})
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the actions."""
     hass.services.async_register(DOMAIN, "play_sound", _play_sound, vol.Schema({**ENTRY, vol.Required("sound"): cv.string}))
     hass.services.async_register(DOMAIN, "set_ambience", _set_ambience, vol.Schema({**ENTRY, vol.Required("ambience"): vol.All(cv.ensure_list, [cv.string])}))
     hass.services.async_register(DOMAIN, "start_timer", _start_timer, vol.Schema({**ENTRY, vol.Required("name"): cv.string, vol.Required("duration"): cv.positive_time_period}))
+    hass.services.async_register(DOMAIN, "play_scene", _play_scene, vol.Schema({**ENTRY, vol.Required("scene"): vol.All(cv.string, vol.Length(min=1))}))
+    hass.services.async_register(DOMAIN, "roll", _roll, vol.Schema({**ENTRY, vol.Required("formula"): cv.string}), supports_response=SupportsResponse.OPTIONAL)
     return True
 
 

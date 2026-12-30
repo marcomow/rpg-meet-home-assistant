@@ -1,6 +1,9 @@
-"""Buttons for the game master."""
+"""Buttons that act at the table."""
 
 from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
@@ -9,17 +12,18 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .entity import TableEntity
 from .session import RpgMeetConfigEntry, TableSession
 
-BUTTONS = {
-    "next_scene": "/scenes/next",
-    "next_turn": "/initiative/next",
-    "pause": "/safety/pause",
-    "resume": "/safety/resume",
+BUTTONS: dict[str, Callable[[TableSession], Awaitable[Any]]] = {
+    "next_scene": lambda s: s.play_scene(),
+    "next_turn": lambda s: s.act("POST", "/initiative/next"),
+    "roll_d20": lambda s: s.act("POST", "/rolls", {"formula": "d20"}),
+    "pause": lambda s: s.act("POST", "/safety/pause"),
+    "resume": lambda s: s.act("POST", "/safety/resume"),
 }
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Add the buttons."""
-    add(TableButton(entry.runtime_data, key, path) for key, path in BUTTONS.items())
+    add(TableButton(entry.runtime_data, key, press) for key, press in BUTTONS.items())
 
 
 class TableButton(TableEntity, ButtonEntity):
@@ -27,10 +31,10 @@ class TableButton(TableEntity, ButtonEntity):
 
     _needs_session = False
 
-    def __init__(self, session: TableSession, key: str, path: str) -> None:
+    def __init__(self, session: TableSession, key: str, press: Callable[[TableSession], Awaitable[Any]]) -> None:
         super().__init__(session, key)
-        self._path = path
+        self._press = press
 
     async def async_press(self) -> None:
         """Do it."""
-        await self.session.act("POST", self._path)
+        await self._press(self.session)

@@ -43,13 +43,27 @@ Home Assistant does not sit at the table: the others do not see it and it uses n
 | Background | The background, such as `starry`. |
 | Roll | Fires on every roll all can see: `roll`, `natural_20` or `natural_1`, with the player and the total. |
 | Sound effect | Fires on every sound effect: `thunder`, `door-creak` and so on. |
-| Next scene, Next turn, Pause the table, Resume the table | Buttons for the game master. |
+| Scene | Your saved scenes: pick one to play it. The list is read when you turn on Follow session, and shows the scene last played from Home Assistant. |
+| Next scene, Next turn, Roll a d20, Pause the table, Resume the table | Buttons. They work without following the session too. |
 
 With two d20s for advantage, a roll counts as `natural_20` or `natural_1` only when it says which die to keep. In some games a low d20 is the good one: swap the colours in the automation there.
 
-Next scene plays your own saved scenes, in order.
+Next scene plays your own saved scenes, in order. Rolls are made as you, and everyone at the table sees them.
 
-Actions for automations: `rpgmeet.play_sound`, `rpgmeet.set_ambience` and `rpgmeet.start_timer`.
+A wall switch that plays a scene:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: input_button.boss_fight
+actions:
+  - action: rpgmeet.play_scene
+    data:
+      config_entry_id: YOUR_TABLE # pick the table in the visual editor
+      scene: The boss fight
+```
+
+Actions for automations, wall switches and voice commands: `rpgmeet.play_scene`, `rpgmeet.roll` (such as `2d6+3`), `rpgmeet.play_sound`, `rpgmeet.set_ambience` and `rpgmeet.start_timer`.
 
 Secret rolls and hidden notes never reach Home Assistant. Neither does the pause button: it is a safety tool, and nobody's lights should tell who needed a break.
 

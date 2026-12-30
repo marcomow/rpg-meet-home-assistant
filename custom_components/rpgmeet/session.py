@@ -7,6 +7,7 @@ import random
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
+from urllib.parse import quote
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -38,6 +39,7 @@ class TableSession:
         self.following = False
         self.connected = False
         self.state: dict[str, Any] = {}
+        self.scenes: dict[str, Any] = {}
         self._listeners: list[Callable[[], None]] = []
         self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
         self._task: asyncio.Task[None] | None = None
@@ -65,15 +67,28 @@ class TableSession:
         for listener in list(self._listeners):
             listener()
 
-    async def act(self, method: str, path: str, body: dict[str, Any] | None = None) -> None:
-        """Do something at the table."""
+    async def act(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+        """Do something at the table; gives its answer."""
         try:
-            await self.client.act(self.table, method, path, body)
+            return await self.client.act(self.table, method, path, body)
         except RpgMeetAuthError as err:
             self.entry.async_start_reauth(self.hass)
             raise HomeAssistantError(str(err)) from err
         except RpgMeetError as err:
             raise HomeAssistantError(str(err)) from err
+
+    async def play_scene(self, name: str | None = None) -> None:
+        """Play a saved scene, or the next one."""
+        await self.act("POST", f"/scenes/{quote(name, safe='')}/apply" if name else "/scenes/next")
+        if self.connected:
+            await self._load_scenes()
+
+    async def _load_scenes(self) -> None:
+        try:
+            self.scenes = await self.client.scenes(self.table)
+        except RpgMeetError as err:
+            LOGGER.debug("Scenes of %s: %s", self.table, err)
+        self._changed()
 
     # ------------------------------------------------------------ following
 
@@ -135,6 +150,9 @@ class TableSession:
                 async for message in self.client.listen(self.table):
                     wait = 1
                     self.apply(message["event"], message.get("data"))
+                    if message["event"] == "connected":
+                        # On the side: a closing message must not wait for it.
+                        self.entry.async_create_background_task(self.hass, self._load_scenes(), "rpgmeet scenes")
             except RpgMeetAuthError:
                 self.entry.async_start_reauth(self.hass)
                 self._end()
