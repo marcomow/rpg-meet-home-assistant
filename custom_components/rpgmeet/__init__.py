@@ -8,11 +8,10 @@ from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, Supp
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
-from .api import RpgMeetClient, RpgMeetError
+from .api import RpgMeetClient
 from .const import CONF_TABLES, DOMAIN
 from .session import RpgMeetConfigEntry, TableSession
 
@@ -110,25 +109,3 @@ async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> b
 async def async_unload_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> bool:
     """Unload; Home Assistant ends the connections."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-
-
-async def async_migrate_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> bool:
-    """From one entry per table (before the first release) to one per account."""
-    if entry.version == 1:
-        client = RpgMeetClient(async_get_clientsession(hass), entry.data[CONF_TOKEN])
-        try:
-            me = await client.me()
-        except RpgMeetError:
-            return False
-        hass.config_entries.async_update_entry(
-            entry, version=2, title=me.get("name") or "RPG Meet", unique_id=me["id"],
-            data={CONF_TOKEN: entry.data[CONF_TOKEN]}, options={CONF_TABLES: {entry.data["table"]: entry.title}},
-        )
-    if entry.version == 2:
-        # These two became lists to pick from.
-        entities = er.async_get(hass)
-        for old in er.async_entries_for_config_entry(entities, entry.entry_id):
-            if old.domain == "sensor" and old.unique_id.endswith(("_ambience", "_background")):
-                entities.async_remove(old.entity_id)
-        hass.config_entries.async_update_entry(entry, version=3)
-    return True
