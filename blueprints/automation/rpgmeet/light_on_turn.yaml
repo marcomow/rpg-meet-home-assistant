@@ -26,8 +26,12 @@ mode: restart
 triggers:
   - trigger: state
     entity_id: !input turn
+    not_from: [unavailable, unknown]
+    not_to: [unavailable, unknown]
 variables:
   player: !input player
+  # Turned off only after this player's turn: the light may be on for another reason.
+  was_mine: "{{ player | lower | trim in [trigger.from_state.state | lower, trigger.from_state.attributes.get('player') | default('', true) | lower] }}"
   mine: "{{ player | lower | trim in [trigger.to_state.state | lower, trigger.to_state.attributes.get('player') | default('', true) | lower] }}"
 actions:
   - if: "{{ mine }}"
@@ -35,5 +39,7 @@ actions:
       - action: light.turn_on
         target: !input light
     else:
-      - action: light.turn_off
-        target: !input light
+      - if: "{{ was_mine }}"
+        then:
+          - action: light.turn_off
+            target: !input light

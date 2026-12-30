@@ -63,7 +63,7 @@ SENSORS = [
 
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Add the sensors."""
-    add(TableSensor(entry.runtime_data, d) for d in SENSORS)
+    add(TableSensor(session, d) for session in entry.runtime_data.values() for d in SENSORS)
 
 
 class TableSensor(TableEntity, SensorEntity):

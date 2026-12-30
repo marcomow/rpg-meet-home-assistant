@@ -1,13 +1,5 @@
 {
   "entity": {
-    "switch": {
-      "follow_session": {
-        "default": "mdi:dice-d20-outline",
-        "state": {
-          "on": "mdi:dice-d20"
-        }
-      }
-    },
     "sensor": {
       "people": {
         "default": "mdi:account-group"

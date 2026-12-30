@@ -15,36 +15,31 @@ You need Home Assistant 2026.3 or newer.
    Or go to **Settings > Marketplace > Add from link** and paste `https://github.com/marcomow/rpg-meet-home-assistant`.
 2. Install it. Restart Home Assistant if it asks.
 3. In RPG Meet, open your account and make a token under **API and assistants**. Choose **Control** to use the buttons and actions, or **Read** if Home Assistant should only follow the game. You can limit the token to one table.
-4. In Home Assistant, go to **Settings > Devices & services > Add integration**, pick **RPG Meet**, paste the token and choose the table.
+4. In Home Assistant, go to **Settings > Devices & services > Add integration**, pick **RPG Meet**, paste the token and choose your tables.
 
-Add the integration again for another table.
+Each table becomes a device with its own events and controls. To add or drop tables later, press **Configure** on the integration.
 
-## Follow a session
+## How it listens
 
-Turn on **Follow session** when you sit down to play. Home Assistant then opens one connection to RPG Meet and hears what happens at the table. It turns itself off when
+Home Assistant keeps one connection open to each table you chose and hears what happens there, day and night. If the connection drops, it connects again by itself.
 
-- everyone has been gone for 15 minutes,
-- nobody came within an hour, or
-- nothing happened for three hours.
+Home Assistant does not sit at the table: the others do not see it, it uses no video hours and it does not keep an unused table from being cleared.
 
-While it is off, Home Assistant sends nothing to RPG Meet and hears nothing, unless you press a button. After a restart of Home Assistant, turn it on again.
-
-Home Assistant does not sit at the table: the others do not see it and it uses no video hours.
+Your home reacts whenever someone plays at the table, also when you are not there. To react only when you are, add a condition to the automation: your name is in the `names` of **People**.
 
 ## What you get
 
 | Entity | What it shows or does |
 |---|---|
-| Follow session | The switch above. Use it to get the room ready too: "when it turns on, dim the lights". |
-| In session | On while someone is at the table. |
+| In session | On while someone is at the table. Use it to get the room ready: "when it turns on, dim the lights". |
 | People | How many are there; `names` lists them. |
 | Turn | Whose turn it is; `player` and `round` too. |
 | Ambience | The ambience loop started last, such as `storm` or `tavern`; `playing` lists them all. |
 | Background | The background, such as `starry`. |
 | Roll | Fires on every roll all can see: `roll`, `natural_20` or `natural_1`, with the player and the total. |
 | Sound effect | Fires on every sound effect: `thunder`, `door-creak` and so on. |
-| Scene | Your saved scenes: pick one to play it. The list is read when you turn on Follow session, and shows the scene last played from Home Assistant. |
-| Next scene, Next turn, Roll a d20, Pause the table, Resume the table | Buttons. They work without following the session too. |
+| Scene | Your saved scenes: pick one to play it. A scene saved during the game appears the next time someone comes, leaves, or the background or ambience changes. |
+| Next scene, Next turn, Roll a d20, Pause the table, Resume the table | Buttons. |
 
 With two d20s for advantage, a roll counts as `natural_20` or `natural_1` only when it says which die to keep. In some games a low d20 is the good one: swap the colours in the automation there.
 
@@ -59,7 +54,7 @@ triggers:
 actions:
   - action: rpgmeet.play_scene
     data:
-      config_entry_id: YOUR_TABLE # pick the table in the visual editor
+      device_id: YOUR_TABLE # pick the table in the visual editor
       scene: The boss fight
 ```
 
@@ -77,7 +72,7 @@ Import one, pick your lights, done.
 
 ## Remove it
 
-Delete the table under **Settings > Devices & services > RPG Meet**, then delete the token in RPG Meet.
+Delete the account under **Settings > Devices & services > RPG Meet**, then delete the token in RPG Meet.
 
 ## Work on it
 

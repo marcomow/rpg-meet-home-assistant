@@ -4,9 +4,10 @@ import json
 
 import pytest
 from aiohttp import WSCloseCode, web
+from homeassistant.config_entries import ConfigEntryState
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.rpgmeet import api
+from custom_components.rpgmeet import api, session
 
 PERSON = {"peerId": "p1", "nickname": "Ada"}
 
@@ -28,9 +29,11 @@ class FakeTable:
         }
         self.scenes = {"scenes": [{"name": "Tavern"}, {"name": "Boss / fight"}], "current": "Tavern"}
         self.token = "rpgm_good"
+        self.account = "u1"
         self.refuse: int | None = None
         self.sockets: list[web.WebSocketResponse] = []
         self.connections = 0
+        self.at: list[str] = []
         self.calls: list[tuple[str, str, dict]] = []
 
     async def handle(self, request: web.Request) -> web.StreamResponse:
@@ -38,6 +41,8 @@ class FakeTable:
         path = request.path.removeprefix("/api/v1")
         if request.headers.get("Authorization") != f"Bearer {self.token}":
             return web.json_response({"error": {"code": "unauthorized", "message": "Missing or invalid token"}}, status=401)
+        if path == "/me":
+            return web.json_response({"id": self.account, "name": "Ada"})
         if path == "/me/tables":
             return web.json_response({
                 "owned": [{"name": "dragons", "label": None}],
@@ -50,6 +55,7 @@ class FakeTable:
             ws = web.WebSocketResponse(timeout=0.1)
             await ws.prepare(request)
             self.sockets.append(ws)
+            self.at.append(path.split("/")[2])
             await self.send("connected", {"events": [], "people": self.people, "state": self.state})
             async for _ in ws:
                 pass
@@ -80,12 +86,13 @@ async def table(aiohttp_server, socket_enabled, monkeypatch):
 
 
 @pytest.fixture
-async def entry(hass, table):
+async def entry(hass, table, monkeypatch):
     """The table "dragons", set up."""
-    entry = MockConfigEntry(domain="rpgmeet", title="dragons", unique_id="dragons", data={"token": "rpgm_good", "table": "dragons"})
+    monkeypatch.setattr(session, "SCENES_DELAY", 0)
+    entry = MockConfigEntry(domain="rpgmeet", version=2, title="Ada", unique_id="u1", data={"token": "rpgm_good"}, options={"tables": {"dragons": "dragons"}})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     yield entry
-    if hasattr(entry, "runtime_data"):
-        await entry.runtime_data.stop()
+    if entry.state is ConfigEntryState.LOADED:
+        await hass.config_entries.async_unload(entry.entry_id)

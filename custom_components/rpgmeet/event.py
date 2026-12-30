@@ -15,7 +15,8 @@ from .session import RpgMeetConfigEntry
 
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Add the events."""
-    add([RollEvent(entry.runtime_data, "roll"), SoundEvent(entry.runtime_data, "sound")])
+    for session in entry.runtime_data.values():
+        add([RollEvent(session, "roll"), SoundEvent(session, "sound")])
 
 
 def _numbers(die: dict[str, Any]) -> list[int]:

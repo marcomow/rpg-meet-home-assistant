@@ -29,6 +29,7 @@ mode: restart
 triggers:
   - trigger: state
     entity_id: !input ambience
+    not_from: [unavailable, unknown]
     not_to: [unavailable, unknown]
 variables:
   looks:

@@ -1,24 +1,21 @@
-"""Following one table for the length of a session."""
+"""Listening to one table."""
 
 from __future__ import annotations
 
 import asyncio
 import random
 from collections.abc import Callable
-from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import quote
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.event import async_track_time_interval
-from homeassistant.util import dt as dt_util
 
 from .api import RpgMeetAuthError, RpgMeetClient, RpgMeetError
-from .const import EVERYONE_LEFT, LOGGER, NOBODY_CAME, NOTHING_HAPPENED
+from .const import LOGGER
 
-type RpgMeetConfigEntry = ConfigEntry[TableSession]
+type RpgMeetConfigEntry = ConfigEntry[dict[str, TableSession]]
 
 # Events that replace a part of the state as a whole.
 PARTS = {
@@ -26,27 +23,28 @@ PARTS = {
     "initiative.changed": "initiative",
     "sounds.changed": "sounds",
 }
+# After these the saved scenes are read again, once things are quiet for a moment (seconds).
+RELOADS_SCENES = {"connected", "background.changed", "sounds.changed", "person.joined", "person.left"}
+SCENES_DELAY = 1
+# Before asking again at a table that is locked, or that the account may not enter (seconds).
+REFUSED_WAIT = 3600
 
 
 class TableSession:
-    """The table's state while a session is followed; nothing in between."""
+    """One table, as its live events tell it."""
 
-    def __init__(self, hass: HomeAssistant, entry: RpgMeetConfigEntry, client: RpgMeetClient, table: str) -> None:
+    def __init__(self, hass: HomeAssistant, entry: RpgMeetConfigEntry, client: RpgMeetClient, table: str, title: str) -> None:
         self.hass = hass
         self.entry = entry
         self.client = client
         self.table = table
-        self.following = False
+        self.title = title
         self.connected = False
         self.state: dict[str, Any] = {}
         self.scenes: dict[str, Any] = {}
         self._listeners: list[Callable[[], None]] = []
         self._event_listeners: list[Callable[[str, dict[str, Any]], None]] = []
-        self._task: asyncio.Task[None] | None = None
-        self._stop_check: CALLBACK_TYPE | None = None
-        self._started = self._last_change = dt_util.utcnow()
-        self._empty_since: datetime | None = None
-        self._someone_came = False
+        self._scenes_task: asyncio.Task[None] | None = None
 
     # ------------------------------------------------------------ entities
 
@@ -80,69 +78,30 @@ class TableSession:
     async def play_scene(self, name: str | None = None) -> None:
         """Play a saved scene, or the next one."""
         await self.act("POST", f"/scenes/{quote(name, safe='')}/apply" if name else "/scenes/next")
-        if self.connected:
-            await self._load_scenes()
+        self._refresh_scenes()
+
+    @callback
+    def _refresh_scenes(self) -> None:
+        if self._scenes_task:
+            self._scenes_task.cancel()
+        self._scenes_task = self.entry.async_create_background_task(self.hass, self._load_scenes(), "rpgmeet scenes")
 
     async def _load_scenes(self) -> None:
+        await asyncio.sleep(SCENES_DELAY)
         try:
             self.scenes = await self.client.scenes(self.table)
         except RpgMeetError as err:
             LOGGER.debug("Scenes of %s: %s", self.table, err)
         self._changed()
 
-    # ------------------------------------------------------------ following
+    # ------------------------------------------------------------ listening
 
     @callback
     def start(self) -> None:
-        """Follow the table until the session is over."""
-        if self.following:
-            return
-        self.following = True
-        self._started = self._last_change = dt_util.utcnow()
-        self._empty_since = None
-        self._someone_came = False
-        self._task = self.entry.async_create_background_task(self.hass, self._follow(), f"rpgmeet {self.table}")
-        self._stop_check = async_track_time_interval(self.hass, self._check_over, timedelta(minutes=1))
-        self._changed()
+        """Listen for as long as the entry is loaded."""
+        self.entry.async_create_background_task(self.hass, self._listen(), f"rpgmeet {self.table}")
 
-    async def stop(self) -> None:
-        """Stop following."""
-        task = self._end()
-        if task and task is not asyncio.current_task():
-            task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
-
-    @callback
-    def _end(self) -> asyncio.Task[None] | None:
-        """Forget the session; answers with the task that still listens."""
-        if not self.following:
-            return None
-        self.following = self.connected = False
-        self.state = {}
-        if self._stop_check:
-            self._stop_check()
-            self._stop_check = None
-        task, self._task = self._task, None
-        self._changed()
-        return task
-
-    async def _check_over(self, now: datetime) -> None:
-        """Stop when nobody came, everyone left or nothing happens any more."""
-        if self.connected:
-            if self.state.get("people"):
-                self._empty_since = None
-            elif self._someone_came and self._empty_since is None:
-                self._empty_since = now
-        over = (
-            (not self._someone_came and now - self._started >= NOBODY_CAME)
-            or (self._empty_since is not None and now - self._empty_since >= EVERYONE_LEFT)
-            or now - self._last_change >= NOTHING_HAPPENED
-        )
-        if over:
-            LOGGER.debug("The session at %s is over", self.table)
-            await self.stop()
-
-    async def _follow(self) -> None:
+    async def _listen(self) -> None:
         """Listen, and connect again when the connection drops."""
         wait = 1
         while True:
@@ -150,41 +109,42 @@ class TableSession:
                 async for message in self.client.listen(self.table):
                     wait = 1
                     self.apply(message["event"], message.get("data"))
-                    if message["event"] == "connected":
-                        # On the side: a closing message must not wait for it.
-                        self.entry.async_create_background_task(self.hass, self._load_scenes(), "rpgmeet scenes")
             except RpgMeetAuthError:
                 self.entry.async_start_reauth(self.hass)
-                self._end()
+                self._lost()
                 return
             except RpgMeetError as err:
                 LOGGER.debug("Live events of %s: %s", self.table, err)
-                if err.code in ("refused", "replaced"):
-                    LOGGER.warning("Cannot follow the table %s: %s", self.table, err)
-                    self._end()
+                if err.code == "closed":
+                    LOGGER.warning("No longer listening to the table %s: it is gone, you were removed or too many connections are open", self.table)
+                    self._lost()
                     return
-            if self.connected:
-                # The state is kept to tell, once connected again, whether anything changed.
-                self.connected = False
-                self._changed()
+                if err.code == "refused":
+                    wait = REFUSED_WAIT
+            # A short break, such as an update of RPG Meet, must not set off automations.
+            if wait > 4:
+                self._lost()
             await asyncio.sleep(wait + random.random())
             wait = min(wait * 2, 60)
+
+    @callback
+    def _lost(self) -> None:
+        if self.connected:
+            self.connected = False
+            self._changed()
 
     @callback
     def apply(self, event: str, data: Any) -> None:
         """Take in one live event."""
         if event == "connected":
-            before, self.state = self.state, {"people": data["people"]}
+            self.state = {"people": data["people"]}
             for name, value in data["state"].items():
                 if part := PARTS.get(name):
                     self.state[part] = value
             self.connected = True
-            changed = self.state != before
         elif part := PARTS.get(event):
-            changed = True
             self.state[part] = data
         elif event in ("person.joined", "person.left", "person.changed"):
-            changed = True
             people = self.state.get("people", [])
             if event == "person.changed":
                 self.state["people"] = [data if p["peerId"] == data["peerId"] else p for p in people]
@@ -193,14 +153,11 @@ class TableSession:
                 if event == "person.joined":
                     self.state["people"].append(data)
         elif event in ("roll.created", "sound.played"):
-            changed = True
             for listener in list(self._event_listeners):
                 listener(event, data)
         else:
             return
-        if self.state.get("people"):
-            self._someone_came = True
-            self._empty_since = None
-        if changed:
-            self._last_change = dt_util.utcnow()
+        # Saving a scene is told to nobody: read the list again whenever something moves at the table.
+        if event in RELOADS_SCENES:
+            self._refresh_scenes()
         self._changed()

@@ -3,28 +3,31 @@
 from __future__ import annotations
 
 import voluptuous as vol
-from homeassistant.const import CONF_TOKEN, Platform
+from homeassistant.const import CONF_DEVICE_ID, CONF_TOKEN, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
-from .api import RpgMeetClient
-from .const import CONF_TABLE, DOMAIN
+from .api import RpgMeetClient, RpgMeetError
+from .const import CONF_TABLES, DOMAIN
 from .session import RpgMeetConfigEntry, TableSession
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.SELECT, Platform.SENSOR, Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.EVENT, Platform.SELECT, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-ENTRY = {vol.Required("config_entry_id"): cv.string}
+DEVICE = {vol.Required(CONF_DEVICE_ID): cv.string}
 
 
 def _session(call: ServiceCall) -> TableSession:
-    entry = call.hass.config_entries.async_get_entry(call.data["config_entry_id"])
-    if entry is None or entry.domain != DOMAIN or not hasattr(entry, "runtime_data"):
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_table")
-    return entry.runtime_data
+    device = dr.async_get(call.hass).async_get(call.data[CONF_DEVICE_ID])
+    for entry in call.hass.config_entries.async_loaded_entries(DOMAIN):
+        for session in entry.runtime_data.values():
+            if device and (DOMAIN, f"{entry.unique_id}_{session.table}") in device.identifiers:
+                return session
+    raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_table")
 
 
 async def _play_sound(call: ServiceCall) -> None:
@@ -52,23 +55,46 @@ async def _roll(call: ServiceCall) -> ServiceResponse:
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the actions."""
-    hass.services.async_register(DOMAIN, "play_sound", _play_sound, vol.Schema({**ENTRY, vol.Required("sound"): cv.string}))
-    hass.services.async_register(DOMAIN, "set_ambience", _set_ambience, vol.Schema({**ENTRY, vol.Required("ambience"): vol.All(cv.ensure_list, [cv.string])}))
-    hass.services.async_register(DOMAIN, "start_timer", _start_timer, vol.Schema({**ENTRY, vol.Required("name"): cv.string, vol.Required("duration"): cv.positive_time_period}))
-    hass.services.async_register(DOMAIN, "play_scene", _play_scene, vol.Schema({**ENTRY, vol.Required("scene"): vol.All(cv.string, vol.Length(min=1))}))
-    hass.services.async_register(DOMAIN, "roll", _roll, vol.Schema({**ENTRY, vol.Required("formula"): cv.string}), supports_response=SupportsResponse.OPTIONAL)
+    hass.services.async_register(DOMAIN, "play_sound", _play_sound, vol.Schema({**DEVICE, vol.Required("sound"): cv.string}))
+    hass.services.async_register(DOMAIN, "set_ambience", _set_ambience, vol.Schema({**DEVICE, vol.Required("ambience"): vol.All(cv.ensure_list, [cv.string])}))
+    hass.services.async_register(DOMAIN, "start_timer", _start_timer, vol.Schema({**DEVICE, vol.Required("name"): cv.string, vol.Required("duration"): cv.positive_time_period}))
+    hass.services.async_register(DOMAIN, "play_scene", _play_scene, vol.Schema({**DEVICE, vol.Required("scene"): vol.All(cv.string, vol.Length(min=1))}))
+    hass.services.async_register(DOMAIN, "roll", _roll, vol.Schema({**DEVICE, vol.Required("formula"): cv.string}), supports_response=SupportsResponse.OPTIONAL)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> bool:
-    """Set up one table. Nothing is sent to RPG Meet until a session is followed."""
+    """Set up the chosen tables, each a device."""
     client = RpgMeetClient(async_get_clientsession(hass), entry.data[CONF_TOKEN])
-    entry.runtime_data = TableSession(hass, entry, client, entry.data[CONF_TABLE])
+    entry.runtime_data = {
+        table: TableSession(hass, entry, client, table, title) for table, title in entry.options[CONF_TABLES].items()
+    }
+    devices = dr.async_get(hass)
+    kept = {(DOMAIN, f"{entry.unique_id}_{table}") for table in entry.runtime_data}
+    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+        if not device.identifiers & kept:
+            devices.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    for session in entry.runtime_data.values():
+        session.start()
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> bool:
-    """Stop following and unload."""
-    await entry.runtime_data.stop()
+    """Unload; Home Assistant ends the connections."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> bool:
+    """From one entry per table (before the first release) to one per account."""
+    if entry.version == 1:
+        client = RpgMeetClient(async_get_clientsession(hass), entry.data[CONF_TOKEN])
+        try:
+            me = await client.me()
+        except RpgMeetError:
+            return False
+        hass.config_entries.async_update_entry(
+            entry, version=2, title=me.get("name") or "RPG Meet", unique_id=me["id"],
+            data={CONF_TOKEN: entry.data[CONF_TOKEN]}, options={CONF_TABLES: {entry.data["table"]: entry.title}},
+        )
+    return True

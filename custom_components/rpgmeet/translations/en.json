@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect RPG Meet",
-        "description": "In [RPG Meet]({url}), open your account and make a token under \"API and assistants\". Choose Control if you want to use the buttons too; a Read token can only follow the game.",
+        "description": "In [RPG Meet]({url}), open your account and make a token under \"API and assistants\". Choose Control if you want to use the buttons too; a Read token can only listen.",
         "data": {
           "token": "Token"
         },
@@ -11,18 +11,8 @@
           "token": "Starts with rpgm_"
         }
       },
-      "table": {
-        "title": "Choose a table",
-        "description": "Add the integration again to follow another one.",
-        "data": {
-          "table": "Table"
-        },
-        "data_description": {
-          "table": "Tables you own or have played at"
-        }
-      },
       "reauth_confirm": {
-        "title": "The token for {table} stopped working",
+        "title": "The RPG Meet token stopped working",
         "description": "Make a new token in [RPG Meet]({url}) under \"API and assistants\" and paste it here.",
         "data": {
           "token": "Token"
@@ -30,25 +20,47 @@
         "data_description": {
           "token": "Starts with rpgm_"
         }
+      },
+      "tables": {
+        "title": "Choose your tables",
+        "description": "Each one becomes a device. You can change this later under Configure.",
+        "data": {
+          "tables": "Tables"
+        },
+        "data_description": {
+          "tables": "Tables you own or have played at"
+        }
       }
     },
     "error": {
       "invalid_auth": "RPG Meet does not know this token.",
       "cannot_connect": "RPG Meet did not answer. Try again in a moment.",
       "no_tables": "This token has no tables yet. Open your table in RPG Meet once, then try again.",
-      "other_table": "This token cannot open that table."
+      "other_account": "This token belongs to another RPG Meet account."
     },
     "abort": {
-      "already_configured": "This table is already set up.",
+      "already_configured": "This RPG Meet account is already set up. Change its tables under Configure.",
       "reauth_successful": "The new token works."
     }
   },
-  "entity": {
-    "switch": {
-      "follow_session": {
-        "name": "Follow session"
+  "options": {
+    "step": {
+      "init": {
+        "title": "Choose your tables",
+        "description": "Each one is a device. A table you take off the list loses its device.",
+        "data": {
+          "tables": "Tables"
+        },
+        "data_description": {
+          "tables": "Tables you own or have played at"
+        }
       }
     },
+    "abort": {
+      "cannot_connect": "RPG Meet did not answer. Try again in a moment."
+    }
+  },
+  "entity": {
     "binary_sensor": {
       "in_session": {
         "name": "In session",
@@ -123,7 +135,7 @@
       "name": "Play a sound",
       "description": "Plays a sound effect for everyone at the table.",
       "fields": {
-        "config_entry_id": {
+        "device_id": {
           "name": "Table",
           "description": "The table to act at."
         },
@@ -137,7 +149,7 @@
       "name": "Set the ambience",
       "description": "Plays these ambience loops for everyone. An empty list stops them.",
       "fields": {
-        "config_entry_id": {
+        "device_id": {
           "name": "Table",
           "description": "The table to act at."
         },
@@ -151,7 +163,7 @@
       "name": "Start a timer",
       "description": "Starts a countdown that everyone at the table sees.",
       "fields": {
-        "config_entry_id": {
+        "device_id": {
           "name": "Table",
           "description": "The table to act at."
         },
@@ -169,7 +181,7 @@
       "name": "Play a scene",
       "description": "Plays one of your saved scenes for everyone.",
       "fields": {
-        "config_entry_id": {
+        "device_id": {
           "name": "Table",
           "description": "The table to act at."
         },
@@ -183,7 +195,7 @@
       "name": "Roll dice",
       "description": "Rolls at the table, as you, for everyone to see. Can give the result back to the automation.",
       "fields": {
-        "config_entry_id": {
+        "device_id": {
           "name": "Table",
           "description": "The table to act at."
         },

@@ -12,7 +12,7 @@ from .session import RpgMeetConfigEntry
 
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Add the sensor."""
-    add([Occupied(entry.runtime_data, "in_session")])
+    add(Occupied(session, "in_session") for session in entry.runtime_data.values())
 
 
 class Occupied(TableEntity, BinarySensorEntity):

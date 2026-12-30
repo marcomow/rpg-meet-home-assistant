@@ -23,13 +23,13 @@ BUTTONS: dict[str, Callable[[TableSession], Awaitable[Any]]] = {
 
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Add the buttons."""
-    add(TableButton(entry.runtime_data, key, press) for key, press in BUTTONS.items())
+    add(TableButton(session, key, press) for session in entry.runtime_data.values() for key, press in BUTTONS.items())
 
 
 class TableButton(TableEntity, ButtonEntity):
-    """Does one thing at the table, followed or not."""
+    """Does one thing at the table."""
 
-    _needs_session = False
+    _needs_connection = False
 
     def __init__(self, session: TableSession, key: str, press: Callable[[TableSession], Awaitable[Any]]) -> None:
         super().__init__(session, key)

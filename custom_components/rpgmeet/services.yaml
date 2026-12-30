@@ -1,9 +1,9 @@
 play_sound:
   fields:
-    config_entry_id: &entry
+    device_id: &table
       required: true
       selector:
-        config_entry:
+        device:
           integration: rpgmeet
     sound:
       required: true
@@ -14,7 +14,7 @@ play_sound:
           options: [door-creak, door-slam, knock, sword-clash, arrow, punch, explosion, thunder, spell, roar, wolf-howl, horse, scream, bell, war-horn, coins, glass, heartbeat]
 play_scene:
   fields:
-    config_entry_id: *entry
+    device_id: *table
     scene:
       required: true
       example: The boss fight
@@ -22,7 +22,7 @@ play_scene:
         text:
 roll:
   fields:
-    config_entry_id: *entry
+    device_id: *table
     formula:
       required: true
       example: 2d6+3
@@ -30,7 +30,7 @@ roll:
         text:
 set_ambience:
   fields:
-    config_entry_id: *entry
+    device_id: *table
     ambience:
       required: true
       example: '["rain", "tavern"]'
@@ -41,7 +41,7 @@ set_ambience:
           options: [rain, storm, wind, forest-day, forest-night, campfire, tavern, market, cave, sea, river, battle]
 start_timer:
   fields:
-    config_entry_id: *entry
+    device_id: *table
     name:
       required: true
       example: The door gives way

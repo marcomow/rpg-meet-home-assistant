@@ -1,16 +1,15 @@
 """Following a session."""
 
 import asyncio
-from datetime import timedelta
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.util import dt as dt_util
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.rpgmeet import session as session_module
 from custom_components.rpgmeet.event import natural
 
-SWITCH = "switch.dragons_follow_session"
+PEOPLE = "sensor.dragons_people"
 
 
 async def until(check) -> None:
@@ -20,8 +19,9 @@ async def until(check) -> None:
             await asyncio.sleep(0.01)
 
 
-async def turn(hass, on: bool) -> None:
-    await hass.services.async_call("switch", "turn_on" if on else "turn_off", {"entity_id": SWITCH}, blocking=True)
+def device(hass) -> dict[str, str]:
+    """The table, as an action names it."""
+    return {"device_id": er.async_get(hass).async_get("sensor.dragons_people").device_id}
 
 
 @pytest.fixture
@@ -30,10 +30,6 @@ def state(hass):
 
 
 async def test_follow(hass, table, entry, state) -> None:
-    assert table.connections == 0
-    assert state(SWITCH) == "off"
-    assert state("sensor.dragons_ambience") == "unavailable"
-    await turn(hass, True)
     await until(lambda: state("sensor.dragons_ambience") == "storm")
     assert state("sensor.dragons_turn") == "Goblin"
     assert state("sensor.dragons_background") == "tavern"
@@ -53,83 +49,71 @@ async def test_follow(hass, table, entry, state) -> None:
     await table.send("person.left", {"peerId": "p1", "nickname": "Ada"})
     await until(lambda: hass.states.get("sensor.dragons_people").attributes["names"] == ["Bo"])
 
-    await turn(hass, False)
-    assert state("sensor.dragons_ambience") == "unavailable"
+    assert await hass.config_entries.async_unload(entry.entry_id)
     await until(lambda: table.sockets[-1].closed)
 
 
 async def test_reconnects(hass, table, entry, state, monkeypatch) -> None:
-    monkeypatch.setattr(session_module.random, "random", lambda: -0.99)
-    await turn(hass, True)
-    await until(lambda: state("sensor.dragons_people") == "1")
+    monkeypatch.setattr(session_module.random, "random", lambda: -0.9)
+    await until(lambda: state(PEOPLE) == "1")
+    seen = []
+    hass.bus.async_listen("state_changed", lambda e: seen.append(e.data["new_state"].state))
     await table.close()
-    await until(lambda: table.connections == 2 and state("sensor.dragons_people") == "1")
+    await until(lambda: table.connections == 2)
+    await table.send("person.joined", {"peerId": "p2", "nickname": "Bo"})
+    await until(lambda: state(PEOPLE) == "2")
+    assert "unavailable" not in seen  # a short break sets off no automation
+
+
+async def test_long_break(hass, table, entry, state, monkeypatch) -> None:
+    monkeypatch.setattr(session_module.random, "random", lambda: -0.99)
+    await until(lambda: state(PEOPLE) == "1")
+
+    async def fast(seconds, sleep=asyncio.sleep):
+        await sleep(min(seconds, 0.01))
+    monkeypatch.setattr(session_module.asyncio, "sleep", fast)
+    table.refuse = 500
+    await table.close()
+    await until(lambda: state(PEOPLE) == "unavailable")
+    table.refuse = None
+    await until(lambda: state(PEOPLE) == "1")
 
 
 @pytest.mark.parametrize("code", [4003, 4004, 4006])
 async def test_told_to_go(hass, table, entry, state, code) -> None:
-    await turn(hass, True)
-    await until(lambda: state("sensor.dragons_people") == "1")
+    await until(lambda: state(PEOPLE) == "1")
     await table.close(code)
-    await until(lambda: state(SWITCH) == "off")
+    await until(lambda: state(PEOPLE) == "unavailable")
     assert table.connections == 1
 
 
 async def test_token_revoked(hass, table, entry, state) -> None:
-    await turn(hass, True)
-    await until(lambda: state("sensor.dragons_people") == "1")
+    await until(lambda: state(PEOPLE) == "1")
     await table.close(4005)
-    await until(lambda: state(SWITCH) == "off")
+    await until(lambda: state(PEOPLE) == "unavailable")
     assert [f["context"]["source"] for f in hass.config_entries.flow.async_progress()] == ["reauth"]
 
 
-async def test_refused(hass, table, entry, state) -> None:
+async def test_locked(hass, table, entry, state) -> None:
+    await until(lambda: state(PEOPLE) == "1")
     table.refuse = 403
-    await turn(hass, True)
-    await until(lambda: state(SWITCH) == "off")
-    assert table.connections == 1
+    await table.close(4008)
+    await until(lambda: state(PEOPLE) == "unavailable")
+    assert table.connections == 2
 
 
-async def after(hass, entry, delta: timedelta) -> None:
-    """The check that runs every minute, as if `delta` had passed."""
-    await entry.runtime_data._check_over(dt_util.utcnow() + delta)
-    await hass.async_block_till_done()
-
-
-async def test_ends_when_everyone_left(hass, table, entry, state) -> None:
-    await turn(hass, True)
-    await until(lambda: state("sensor.dragons_people") == "1")
-    await table.send("person.left", {"peerId": "p1", "nickname": "Ada"})
-    await until(lambda: state("sensor.dragons_people") == "0")
-    await after(hass, entry, timedelta())
-    await after(hass, entry, timedelta(minutes=14))
-    assert state(SWITCH) == "on"
-    await after(hass, entry, timedelta(minutes=16))
-    assert state(SWITCH) == "off"
-
-
-async def test_ends_when_nobody_came(hass, table, entry, state) -> None:
-    table.people = []
-    await turn(hass, True)
-    await until(lambda: state("sensor.dragons_people") == "0")
-    await after(hass, entry, timedelta(minutes=59))
-    assert state(SWITCH) == "on"
-    await after(hass, entry, timedelta(hours=1, minutes=1))
-    assert state(SWITCH) == "off"
-
-
-async def test_ends_when_nothing_happens(hass, table, entry, state) -> None:
-    await turn(hass, True)
-    await until(lambda: state("sensor.dragons_people") == "1")
-    await after(hass, entry, timedelta(hours=2, minutes=59))
-    assert state(SWITCH) == "on"
-    await after(hass, entry, timedelta(hours=3, minutes=1))
-    assert state(SWITCH) == "off"
+async def test_two_tables(hass, table, entry, state) -> None:
+    hass.config_entries.async_update_entry(entry, options={"tables": {"dragons": "dragons", "abc-defg-hij": "One-shot"}})
+    await hass.config_entries.async_reload(entry.entry_id)
+    await until(lambda: state(PEOPLE) == state("sensor.one_shot_people") == "1")
+    assert set(table.at) == {"dragons", "abc-defg-hij"}
+    await hass.services.async_call("button", "press", {"entity_id": "button.one_shot_next_turn"}, blocking=True)
+    assert table.calls == [("POST", "/tables/abc-defg-hij/initiative/next", {})]
 
 
 async def test_actions(hass, table, entry) -> None:
     await hass.services.async_call("button", "press", {"entity_id": "button.dragons_next_scene"}, blocking=True)
-    target = {"config_entry_id": entry.entry_id}
+    target = device(hass)
     await hass.services.async_call("rpgmeet", "play_sound", {**target, "sound": "thunder"}, blocking=True)
     await hass.services.async_call("rpgmeet", "set_ambience", {**target, "ambience": ["rain"]}, blocking=True)
     await hass.services.async_call("rpgmeet", "start_timer", {**target, "name": "Door", "duration": {"minutes": 2}}, blocking=True)
@@ -145,17 +129,16 @@ async def test_actions(hass, table, entry) -> None:
 
 
 async def test_scenes(hass, table, entry, state) -> None:
-    await turn(hass, True)
     await until(lambda: state("select.dragons_scene") == "Tavern")
     assert hass.states.get("select.dragons_scene").attributes["options"] == ["Tavern", "Boss / fight"]
     table.scenes["current"] = "Boss / fight"
     await hass.services.async_call("select", "select_option", {"entity_id": "select.dragons_scene", "option": "Boss / fight"}, blocking=True)
     assert table.calls == [("POST", "/tables/dragons/scenes/Boss / fight/apply", {})]
-    assert state("select.dragons_scene") == "Boss / fight"
+    await until(lambda: state("select.dragons_scene") == "Boss / fight")
 
 
 async def test_roll_and_play_scene_actions(hass, table, entry) -> None:
-    target = {"config_entry_id": entry.entry_id}
+    target = device(hass)
     await hass.services.async_call("button", "press", {"entity_id": "button.dragons_roll_a_d20"}, blocking=True)
     result = await hass.services.async_call("rpgmeet", "roll", {**target, "formula": "2d6+3"}, blocking=True, return_response=True)
     await hass.services.async_call("rpgmeet", "play_scene", {**target, "scene": "Tavern"}, blocking=True)
@@ -178,10 +161,3 @@ def test_natural() -> None:
     assert natural({"dice": [{"die": "OGL5eDie", "name": "d20", "sides": 20, "faces": [19]}]}) == 20
     assert natural({"dice": [{"die": "PolyDie", "name": "d20", "values": ["1"]}]}) == 1
     assert natural({"dice": [{"name": "d6", "sides": 6, "values": [1]}]}) is None
-
-
-async def test_unload(hass, table, entry, state) -> None:
-    await turn(hass, True)
-    await until(lambda: state("sensor.dragons_people") == "1")
-    assert await hass.config_entries.async_unload(entry.entry_id)
-    await until(lambda: table.sockets[-1].closed)

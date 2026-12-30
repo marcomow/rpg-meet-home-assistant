@@ -31,8 +31,9 @@ async def test_ambience(hass, config_dir) -> None:
     await hass.async_block_till_done()
     hass.states.async_set("sensor.a", "own-1234abcd")
     await hass.async_block_till_done()
-    hass.states.async_set("sensor.a", "unavailable")
-    await hass.async_block_till_done()
+    for state in ("unavailable", "storm"):
+        hass.states.async_set("sensor.a", state)
+        await hass.async_block_till_done()
     assert [c.data["rgb_color"] for c in on] == [[20, 80, 60], [255, 200, 140]]
 
 
@@ -59,6 +60,15 @@ async def test_turn(hass, config_dir) -> None:
     hass.states.async_set("sensor.t", "Thorin", {"player": "Ada", "round": 1})
     await hass.async_block_till_done()
     assert len(on) == 1
-    hass.states.async_set("sensor.t", "unavailable")
+    # A restart or a lost connection changes nothing.
+    for state in ("unavailable", "Thorin"):
+        hass.states.async_set("sensor.t", state, {"player": "Ada", "round": 1})
+        await hass.async_block_till_done()
+    assert (len(on), len(off)) == (1, 0)
+    hass.states.async_set("sensor.t", "Goblin", {"player": "Bo", "round": 1})
+    await hass.async_block_till_done()
+    assert len(off) == 1
+    # Not this player's turn before either: the light is left alone.
+    hass.states.async_set("sensor.t", "Orc", {"player": "Bo", "round": 1})
     await hass.async_block_till_done()
     assert len(off) == 1

@@ -10,20 +10,20 @@ from .session import TableSession
 
 
 class TableEntity(Entity):
-    """An entity of a followed table."""
+    """An entity of a table."""
 
     _attr_has_entity_name = True
     _attr_should_poll = False
-    # Unknown while no session is followed: only what follows the table sets this.
-    _needs_session = True
+    # A button acts without the live connection.
+    _needs_connection = True
 
     def __init__(self, session: TableSession, key: str) -> None:
         self.session = session
         self._attr_translation_key = key
-        self._attr_unique_id = f"{session.entry.unique_id}_{key}"
+        self._attr_unique_id = f"{session.entry.unique_id}_{session.table}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, session.entry.unique_id or session.table)},
-            name=session.entry.title,
+            identifiers={(DOMAIN, f"{session.entry.unique_id}_{session.table}")},
+            name=session.title,
             manufacturer="RPG Meet",
             entry_type=DeviceEntryType.SERVICE,
             configuration_url=f"{BASE_URL}/?room={session.table}",
@@ -31,8 +31,8 @@ class TableEntity(Entity):
 
     @property
     def available(self) -> bool:
-        """Whether the table is followed and answers."""
-        return self.session.connected or not self._needs_session
+        """Whether the table answers."""
+        return self.session.connected or not self._needs_connection
 
     async def async_added_to_hass(self) -> None:
         """Follow the changes."""

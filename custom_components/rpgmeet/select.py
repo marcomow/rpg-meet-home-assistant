@@ -12,11 +12,11 @@ from .session import RpgMeetConfigEntry
 
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Add the list."""
-    add([SceneSelect(entry.runtime_data, "scene")])
+    add(SceneSelect(session, "scene") for session in entry.runtime_data.values())
 
 
 class SceneSelect(TableEntity, SelectEntity):
-    """Plays the scene you pick; shows the one last played from here."""
+    """Plays the scene you pick; shows the one played last."""
 
     @property
     def options(self) -> list[str]:

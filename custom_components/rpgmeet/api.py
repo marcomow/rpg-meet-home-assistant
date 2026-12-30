@@ -16,7 +16,7 @@ EVENTS = [
     "background.changed", "initiative.changed", "person.joined", "person.left",
     "person.changed", "roll.created", "sound.played", "sounds.changed",
 ]
-# Refusals that trying again does not change; any other is tried again.
+# Refusals that trying again soon does not change (a locked table); any other is tried again.
 REFUSED = {403: "refused", 404: "refused", 422: "refused"}
 CLOSE_REPLACED, CLOSE_GONE, CLOSE_TOKEN, CLOSE_REMOVED = 4003, 4004, 4005, 4006
 
@@ -57,17 +57,22 @@ class RpgMeetClient:
         kind = RpgMeetAuthError if status == 401 else RpgMeetError
         raise kind(error.get("message", f"HTTP {status}"), error.get("code", str(status)))
 
-    async def tables(self) -> dict[str, str]:
-        """Tables this token reaches: name or id -> title."""
+    async def me(self) -> dict[str, Any]:
+        """The account: id and name."""
+        return await self._call("GET", "/me")
+
+    async def tables(self) -> tuple[dict[str, str], list[str]]:
+        """Tables this token reaches, name or id -> title, and which of them the account owns."""
         data = await self._call("GET", "/me/tables")
         found: dict[str, str] = {}
         for t in data["owned"]:
             if t.get("name"):
                 found[t["name"]] = t.get("label") or t["name"]
+        owned = list(found)
         for t in data["recent"]:
             key = t["name"] or t["table"]
             found.setdefault(key, t.get("label") or key)
-        return found
+        return found, owned
 
     async def act(self, table: str, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         """Run an action at the table."""
@@ -94,4 +99,4 @@ class RpgMeetClient:
         if code == CLOSE_TOKEN:
             raise RpgMeetAuthError("The token was removed or has expired", "unauthorized")
         if code in (CLOSE_REPLACED, CLOSE_GONE, CLOSE_REMOVED):
-            raise RpgMeetError("RPG Meet closed the connection", "replaced" if code == CLOSE_REPLACED else "refused")
+            raise RpgMeetError("RPG Meet closed the connection", "closed")
