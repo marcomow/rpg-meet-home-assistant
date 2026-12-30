@@ -2,7 +2,7 @@
 
 <img src="custom_components/rpgmeet/brand/icon.png" alt="RPG Meet" width="96">
 
-Your home follows the game at your [RPG Meet](https://rpgmeet.app) table. The lights turn blue when the storm starts, flash gold on a natural 20, and a button on the wall plays the next scene. It works with every table, free ones too.
+Your home follows the game at your [RPG Meet](https://rpgmeet.app) table. The lights turn blue when the storm starts, flash gold on a natural 20, and a button on the wall plays the next scene. It works with every table, free ones too. [More on rpgmeet.app](https://rpgmeet.app/integrations/automation#home-assistant).
 
 ## Install
 
