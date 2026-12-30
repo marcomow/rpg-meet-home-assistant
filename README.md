@@ -17,7 +17,7 @@ You need Home Assistant 2026.3 or newer.
 3. In RPG Meet, open your account and make a token under **API and assistants**. Choose **Control** to use the buttons and actions, or **Read** if Home Assistant should only follow the game. You can limit the token to one table.
 4. In Home Assistant, go to **Settings > Devices & services > Add integration**, pick **RPG Meet**, paste the token and choose your tables.
 
-Each table becomes a device with its own events and controls. To add or drop tables later, press **Configure** on the integration.
+Each table becomes a device with its own events and controls. To add one later, press **Add table** on the RPG Meet page. The menu next to a table renames or deletes it.
 
 ## How it listens
 

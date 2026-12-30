@@ -17,7 +17,10 @@ from .session import RpgMeetConfigEntry
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Add the events."""
     for session in entry.runtime_data.values():
-        add([RollEvent(session, "roll"), SoundEvent(session, "sound"), ArrivalEvent(session, "arrival")])
+        add(
+            [RollEvent(session, "roll"), SoundEvent(session, "sound"), ArrivalEvent(session, "arrival")],
+            config_subentry_id=session.subentry_id,
+        )
 
 
 class _Happening(TableEntity, EventEntity):

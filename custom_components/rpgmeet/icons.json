@@ -66,6 +66,11 @@
       "music": {
         "default": "mdi:music"
       }
+    },
+    "binary_sensor": {
+      "in_session": {
+        "default": "mdi:table-furniture"
+      }
     }
   },
   "services": {

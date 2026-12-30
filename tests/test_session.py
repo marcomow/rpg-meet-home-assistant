@@ -1,8 +1,10 @@
 """Following a session."""
 
 import asyncio
+from types import MappingProxyType
 
 import pytest
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
@@ -108,8 +110,8 @@ async def test_locked(hass, table, entry, state) -> None:
 
 
 async def test_two_tables(hass, table, entry, state) -> None:
-    hass.config_entries.async_update_entry(entry, options={"tables": {"dragons": "dragons", "abc-defg-hij": "One-shot"}})
-    await hass.config_entries.async_reload(entry.entry_id)
+    hass.config_entries.async_add_subentry(entry, ConfigSubentry(data=MappingProxyType({}), subentry_type="table", title="One-shot", unique_id="abc-defg-hij"))
+    await hass.async_block_till_done()
     await until(lambda: state(PEOPLE) == state("sensor.one_shot_people") == "1")
     assert set(table.at) == {"dragons", "abc-defg-hij"}
     await hass.services.async_call("button", "press", {"entity_id": "button.one_shot_next_turn"}, blocking=True)

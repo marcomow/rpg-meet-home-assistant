@@ -16,7 +16,10 @@ from .session import RpgMeetConfigEntry
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Add the lists."""
     for session in entry.runtime_data.values():
-        add([SceneSelect(session, "scene"), BackgroundSelect(session, "background"), AmbienceSelect(session, "ambience")])
+        add(
+            [SceneSelect(session, "scene"), BackgroundSelect(session, "background"), AmbienceSelect(session, "ambience")],
+            config_subentry_id=session.subentry_id,
+        )
 
 
 class SceneSelect(TableEntity, SelectEntity):

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from types import MappingProxyType
+
 import voluptuous as vol
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import CONF_DEVICE_ID, CONF_TOKEN, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
@@ -12,7 +15,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
 from .api import RpgMeetClient
-from .const import CONF_TABLES, DOMAIN
+from .const import DOMAIN, TABLE
 from .session import RpgMeetConfigEntry, TableSession
 
 PLATFORMS = [
@@ -92,17 +95,30 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> bool:
     """Set up the chosen tables, each a device."""
     client = RpgMeetClient(async_get_clientsession(hass), entry.data[CONF_TOKEN])
-    entry.runtime_data = {
-        table: TableSession(hass, entry, client, table, title) for table, title in entry.options[CONF_TABLES].items()
-    }
-    devices = dr.async_get(hass)
-    kept = {(DOMAIN, f"{entry.unique_id}_{table}") for table in entry.runtime_data}
-    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
-        if not device.identifiers & kept:
-            devices.async_remove_device(device.id)
+    entry.runtime_data = {str(s.unique_id): TableSession(hass, entry, client, s) for s in entry.subentries.values()}
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     for session in entry.runtime_data.values():
         session.start()
+    entry.async_on_unload(entry.add_update_listener(_reload))
+    return True
+
+
+async def _reload(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> None:
+    """A table was added, renamed or removed, or the token is new."""
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> bool:
+    """Tables were an option before the first release; now each is a subentry."""
+    if entry.version == 3:
+        # They come back under their table, with the same names.
+        devices = dr.async_get(hass)
+        for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+            devices.async_remove_device(device.id)
+        for table, title in entry.options["tables"].items():
+            hass.config_entries.async_add_subentry(
+                entry, ConfigSubentry(data=MappingProxyType({}), subentry_type=TABLE, title=title, unique_id=table))
+        hass.config_entries.async_update_entry(entry, options={}, version=4)
     return True
 
 

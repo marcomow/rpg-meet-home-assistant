@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 
@@ -37,12 +37,13 @@ REFUSED_WAIT = 3600
 class TableSession:
     """One table, as its live events tell it."""
 
-    def __init__(self, hass: HomeAssistant, entry: RpgMeetConfigEntry, client: RpgMeetClient, table: str, title: str) -> None:
+    def __init__(self, hass: HomeAssistant, entry: RpgMeetConfigEntry, client: RpgMeetClient, subentry: ConfigSubentry) -> None:
         self.hass = hass
         self.entry = entry
         self.client = client
-        self.table = table
-        self.title = title
+        self.subentry_id = subentry.subentry_id
+        self.table = str(subentry.unique_id)
+        self.title = subentry.title
         self.connected = False
         self.state: dict[str, Any] = {}
         self.scenes: dict[str, Any] = {}

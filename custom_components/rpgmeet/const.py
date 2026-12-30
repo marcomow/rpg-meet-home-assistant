@@ -7,6 +7,8 @@ LOGGER = getLogger(__package__)
 BASE_URL = "https://rpgmeet.app"
 
 CONF_TABLES = "tables"
+# The type of a subentry.
+TABLE = "table"
 
 BACKGROUNDS = ["none", "wood", "felt", "slate", "parchment", "starry", "tavern"]
 AMBIENCES = [

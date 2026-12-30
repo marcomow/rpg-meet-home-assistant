@@ -9,6 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.rpgmeet import api, session
 
+TABLE = {"data": {}, "subentry_type": "table", "title": "dragons", "unique_id": "dragons"}
 PERSON = {"peerId": "p1", "nickname": "Ada"}
 
 
@@ -96,7 +97,7 @@ async def table(aiohttp_server, socket_enabled, monkeypatch):
 async def entry(hass, table, monkeypatch):
     """The table "dragons", set up."""
     monkeypatch.setattr(session, "SCENES_DELAY", 0)
-    entry = MockConfigEntry(domain="rpgmeet", version=3, title="Ada", unique_id="u1", data={"token": "rpgm_good"}, options={"tables": {"dragons": "dragons"}})
+    entry = MockConfigEntry(domain="rpgmeet", version=4, title="Ada", unique_id="u1", data={"token": "rpgm_good"}, subentries_data=[TABLE])
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

@@ -27,7 +27,8 @@ SOURCES = {
 
 async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add: AddConfigEntryEntitiesCallback) -> None:
     """Add the player."""
-    add(Music(session, "music") for session in entry.runtime_data.values())
+    for session in entry.runtime_data.values():
+        add([Music(session, "music")], config_subentry_id=session.subentry_id)
 
 
 class Music(TableEntity, MediaPlayerEntity):

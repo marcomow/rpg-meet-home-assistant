@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from .const import BASE_URL, DOMAIN
@@ -25,7 +25,7 @@ class TableEntity(Entity):
             identifiers={(DOMAIN, f"{session.entry.unique_id}_{session.table}")},
             name=session.title,
             manufacturer="RPG Meet",
-            entry_type=DeviceEntryType.SERVICE,
+            model="Table",
             configuration_url=f"{BASE_URL}/?room={session.table}",
         )
 

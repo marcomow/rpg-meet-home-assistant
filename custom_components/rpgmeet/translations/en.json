@@ -23,7 +23,7 @@
       },
       "tables": {
         "title": "Choose your tables",
-        "description": "Each one becomes a device. You can change this later under Configure.",
+        "description": "Each one becomes a device. You can add more later with \"Add table\".",
         "data": {
           "tables": "Tables"
         },
@@ -39,25 +39,35 @@
       "other_account": "This token belongs to another RPG Meet account."
     },
     "abort": {
-      "already_configured": "This RPG Meet account is already set up. Change its tables under Configure.",
+      "already_configured": "This RPG Meet account is already set up. Add tables to it with \"Add table\".",
       "reauth_successful": "The new token works."
+    },
+    "initiate_flow": {
+      "user": "Add account"
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Choose your tables",
-        "description": "Each one is a device. A table you take off the list loses its device.",
-        "data": {
-          "tables": "Tables"
-        },
-        "data_description": {
-          "tables": "Tables you own or have played at"
+  "config_subentries": {
+    "table": {
+      "entry_type": "Table",
+      "initiate_flow": {
+        "user": "Add table"
+      },
+      "step": {
+        "user": {
+          "title": "Add a table",
+          "description": "It becomes a device with its own events and controls.",
+          "data": {
+            "table": "Table"
+          },
+          "data_description": {
+            "table": "Tables you own or have played at"
+          }
         }
+      },
+      "abort": {
+        "cannot_connect": "RPG Meet did not answer. Try again in a moment.",
+        "no_tables": "All the tables of this account are here already. Open another one in RPG Meet once, then try again."
       }
-    },
-    "abort": {
-      "cannot_connect": "RPG Meet did not answer. Try again in a moment."
     }
   },
   "entity": {
