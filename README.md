@@ -47,6 +47,8 @@ Home Assistant does not sit at the table: the others do not see it and it uses n
 | Sound effect | Fires on every sound effect: `thunder`, `door-creak` and so on. |
 | Next scene, Next turn, Pause the table, Resume the table | Buttons for the game master. |
 
+With two d20s for advantage, a roll counts as `natural_20` or `natural_1` only when it says which die to keep. In some games a low d20 is the good one: swap the colours in the automation there.
+
 Next scene plays your own saved scenes, in order.
 
 Actions for automations: `rpgmeet.play_sound`, `rpgmeet.set_ambience` and `rpgmeet.start_timer`.

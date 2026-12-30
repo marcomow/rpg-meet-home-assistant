@@ -151,6 +151,9 @@ def test_natural() -> None:
     assert natural(roll(20, 3, total="lowest")) == 3
     assert natural(roll(20, 3, keep={"n": 1, "of": "highest"})) == 20
     assert natural(roll(20, 3)) is None
+    # A 5e die (faces only) and a physical one (text, no sides).
+    assert natural({"dice": [{"die": "OGL5eDie", "name": "d20", "sides": 20, "faces": [19]}]}) == 20
+    assert natural({"dice": [{"die": "PolyDie", "name": "d20", "values": ["1"]}]}) == 1
     assert natural({"dice": [{"name": "d6", "sides": 6, "values": [1]}]}) is None
 
 

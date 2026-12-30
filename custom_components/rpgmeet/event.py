@@ -18,15 +18,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry, add:
     add([RollEvent(entry.runtime_data, "roll"), SoundEvent(entry.runtime_data, "sound")])
 
 
+def _numbers(die: dict[str, Any]) -> list[int]:
+    """What a d20 shows. Some games' dice come as faces, counted from 0; a physical die's as text."""
+    if "values" in die:
+        return [int(v) for v in die["values"] if str(v).isdecimal()]
+    return [face + 1 for face in die.get("faces") or []]
+
+
 def natural(roll: dict[str, Any]) -> int | None:
     """The d20 that counts, before modifiers; None without one.
 
-    shortcut: knows advantage and disadvantage from the group only, any other pair of d20s
-    has no natural result; read the game's own success once the API tells it.
+    shortcut: two d20s count only when the roll says which one to keep (the best or the worst);
+    read the game's own success once the API tells it.
     """
     values = [
-        v for die in roll.get("dice") or [] if die.get("sides") == 20 and die.get("name") == "d20"
-        for v in die.get("values") or [] if isinstance(v, int)
+        v for die in roll.get("dice") or []
+        if "d20" in die.get("name", "") and die.get("sides", 20) == 20
+        for v in _numbers(die)
     ]
     group = roll.get("group") or {}
     keep = group.get("keep") or {}

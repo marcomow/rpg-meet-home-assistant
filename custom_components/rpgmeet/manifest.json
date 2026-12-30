@@ -1,6 +1,7 @@
 {
   "domain": "rpgmeet",
   "name": "RPG Meet",
+  "categories": ["media_entertainment.gaming"],
   "codeowners": ["@marcomow"],
   "config_flow": true,
   "documentation": "https://github.com/marcomow/rpg-meet-home-assistant",
