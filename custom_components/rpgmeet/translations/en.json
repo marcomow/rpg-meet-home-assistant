@@ -1,0 +1,161 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect RPG Meet",
+        "description": "In [RPG Meet]({url}), open your account and make a token under \"API and assistants\". Choose Control if you want to use the buttons too; a Read token can only follow the game.",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "Starts with rpgm_"
+        }
+      },
+      "table": {
+        "title": "Choose a table",
+        "description": "Add the integration again to follow another one.",
+        "data": {
+          "table": "Table"
+        },
+        "data_description": {
+          "table": "Tables you own or have played at"
+        }
+      },
+      "reauth_confirm": {
+        "title": "The token for {table} stopped working",
+        "description": "Make a new token in [RPG Meet]({url}) under \"API and assistants\" and paste it here.",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "Starts with rpgm_"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "RPG Meet does not know this token.",
+      "cannot_connect": "RPG Meet did not answer. Try again in a moment.",
+      "no_tables": "This token has no tables yet. Open your table in RPG Meet once, then try again.",
+      "other_table": "This token cannot open that table."
+    },
+    "abort": {
+      "already_configured": "This table is already set up.",
+      "reauth_successful": "The new token works."
+    }
+  },
+  "entity": {
+    "switch": {
+      "follow_session": {
+        "name": "Follow session"
+      }
+    },
+    "binary_sensor": {
+      "in_session": {
+        "name": "In session",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
+      }
+    },
+    "sensor": {
+      "people": {
+        "name": "People",
+        "unit_of_measurement": "people"
+      },
+      "turn": {
+        "name": "Turn"
+      },
+      "ambience": {
+        "name": "Ambience"
+      },
+      "background": {
+        "name": "Background"
+      }
+    },
+    "event": {
+      "roll": {
+        "name": "Roll",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "roll": "Roll",
+              "natural_20": "Natural 20",
+              "natural_1": "Natural 1"
+            }
+          }
+        }
+      },
+      "sound": {
+        "name": "Sound effect"
+      }
+    },
+    "button": {
+      "next_scene": {
+        "name": "Next scene"
+      },
+      "next_turn": {
+        "name": "Next turn"
+      },
+      "pause": {
+        "name": "Pause the table"
+      },
+      "resume": {
+        "name": "Resume the table"
+      }
+    }
+  },
+  "exceptions": {
+    "no_table": {
+      "message": "That RPG Meet table is not set up."
+    }
+  },
+  "services": {
+    "play_sound": {
+      "name": "Play a sound",
+      "description": "Plays a sound effect for everyone at the table.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Table",
+          "description": "The table to act at."
+        },
+        "sound": {
+          "name": "Sound",
+          "description": "One of the built-in effects, or the id of the table's own sound."
+        }
+      }
+    },
+    "set_ambience": {
+      "name": "Set the ambience",
+      "description": "Plays these ambience loops for everyone. An empty list stops them.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Table",
+          "description": "The table to act at."
+        },
+        "ambience": {
+          "name": "Ambience",
+          "description": "The loops to play together."
+        }
+      }
+    },
+    "start_timer": {
+      "name": "Start a timer",
+      "description": "Starts a countdown that everyone at the table sees.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Table",
+          "description": "The table to act at."
+        },
+        "name": {
+          "name": "Name",
+          "description": "What the timer is for."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long it runs."
+        }
+      }
+    }
+  }
+}

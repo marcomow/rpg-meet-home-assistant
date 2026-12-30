@@ -1,0 +1,37 @@
+play_sound:
+  fields:
+    config_entry_id: &entry
+      required: true
+      selector:
+        config_entry:
+          integration: rpgmeet
+    sound:
+      required: true
+      example: thunder
+      selector:
+        select:
+          custom_value: true
+          options: [door-creak, door-slam, knock, sword-clash, arrow, punch, explosion, thunder, spell, roar, wolf-howl, horse, scream, bell, war-horn, coins, glass, heartbeat]
+set_ambience:
+  fields:
+    config_entry_id: *entry
+    ambience:
+      required: true
+      example: '["rain", "tavern"]'
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          options: [rain, storm, wind, forest-day, forest-night, campfire, tavern, market, cave, sea, river, battle]
+start_timer:
+  fields:
+    config_entry_id: *entry
+    name:
+      required: true
+      example: The door gives way
+      selector:
+        text:
+    duration:
+      required: true
+      selector:
+        duration:

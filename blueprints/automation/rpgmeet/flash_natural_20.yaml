@@ -1,0 +1,58 @@
+blueprint:
+  name: "RPG Meet: flash on a natural 20 or 1"
+  description: Flashes your lights gold on a natural 20 and red on a natural 1, then puts them back as they were.
+  domain: automation
+  source_url: https://github.com/marcomow/rpg-meet-home-assistant/blob/main/blueprints/automation/rpgmeet/flash_natural_20.yaml
+  input:
+    roll:
+      name: Roll event
+      selector:
+        entity:
+          filter:
+            - integration: rpgmeet
+              domain: event
+    lights:
+      name: Lights
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: light
+mode: single
+max_exceeded: silent
+triggers:
+  - trigger: state
+    entity_id: !input roll
+    not_from: [unavailable]
+    not_to: [unavailable, unknown]
+variables:
+  lights: !input lights
+  kind: "{{ trigger.to_state.attributes.event_type }}"
+conditions:
+  - "{{ trigger.to_state.attributes.event_type in ['natural_20', 'natural_1'] }}"
+actions:
+  - action: scene.create
+    data:
+      scene_id: rpgmeet_before_flash
+      snapshot_entities: "{{ lights }}"
+  - repeat:
+      count: 3
+      sequence:
+        - action: light.turn_on
+          target:
+            entity_id: "{{ lights }}"
+          data:
+            rgb_color: "{{ [255, 190, 0] if kind == 'natural_20' else [255, 0, 0] }}"
+            brightness_pct: 100
+            transition: 0
+        - delay: { milliseconds: 600 }
+        - action: light.turn_on
+          target:
+            entity_id: "{{ lights }}"
+          data:
+            brightness_pct: 10
+            transition: 0
+        - delay: { milliseconds: 600 }
+  - action: scene.turn_on
+    target:
+      entity_id: scene.rpgmeet_before_flash

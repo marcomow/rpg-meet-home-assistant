@@ -1,0 +1,39 @@
+blueprint:
+  name: "RPG Meet: a light on your turn"
+  description: Turns a light on while it is one player's turn. Add it once for each player who has a light.
+  domain: automation
+  source_url: https://github.com/marcomow/rpg-meet-home-assistant/blob/main/blueprints/automation/rpgmeet/light_on_turn.yaml
+  input:
+    turn:
+      name: Turn sensor
+      selector:
+        entity:
+          filter:
+            - integration: rpgmeet
+              domain: sensor
+    player:
+      name: Name in the turn order
+      description: The character's or the player's name, as the turn order shows it.
+      selector:
+        text:
+    light:
+      name: Light
+      selector:
+        target:
+          entity:
+            - domain: light
+mode: restart
+triggers:
+  - trigger: state
+    entity_id: !input turn
+variables:
+  player: !input player
+  mine: "{{ player | lower | trim in [trigger.to_state.state | lower, trigger.to_state.attributes.get('player') | default('', true) | lower] }}"
+actions:
+  - if: "{{ mine }}"
+    then:
+      - action: light.turn_on
+        target: !input light
+    else:
+      - action: light.turn_off
+        target: !input light

@@ -1,0 +1,54 @@
+blueprint:
+  name: "RPG Meet: lights follow the ambience"
+  description: Colours your lights to match the ambience loop playing at the table. When the ambience stops, the lights turn warm white.
+  domain: automation
+  source_url: https://github.com/marcomow/rpg-meet-home-assistant/blob/main/blueprints/automation/rpgmeet/lights_follow_ambience.yaml
+  input:
+    ambience:
+      name: Ambience sensor
+      selector:
+        entity:
+          filter:
+            - integration: rpgmeet
+              domain: sensor
+    lights:
+      name: Lights
+      selector:
+        target:
+          entity:
+            - domain: light
+    transition:
+      name: Fade
+      default: 3
+      selector:
+        number:
+          min: 0
+          max: 30
+          unit_of_measurement: seconds
+mode: restart
+triggers:
+  - trigger: state
+    entity_id: !input ambience
+    not_to: [unavailable, unknown]
+variables:
+  looks:
+    rain: { rgb: [70, 110, 160], brightness: 35 }
+    storm: { rgb: [60, 70, 200], brightness: 25 }
+    wind: { rgb: [150, 180, 200], brightness: 45 }
+    forest-day: { rgb: [150, 220, 100], brightness: 70 }
+    forest-night: { rgb: [20, 80, 60], brightness: 20 }
+    campfire: { rgb: [255, 110, 20], brightness: 40 }
+    tavern: { rgb: [255, 160, 70], brightness: 60 }
+    market: { rgb: [255, 220, 160], brightness: 85 }
+    cave: { rgb: [60, 50, 110], brightness: 15 }
+    sea: { rgb: [30, 140, 190], brightness: 55 }
+    river: { rgb: [70, 180, 180], brightness: 55 }
+    battle: { rgb: [255, 30, 10], brightness: 65 }
+  look: "{{ looks.get(trigger.to_state.state, {'rgb': [255, 200, 140], 'brightness': 60}) }}"
+actions:
+  - action: light.turn_on
+    target: !input lights
+    data:
+      rgb_color: "{{ look.rgb }}"
+      brightness_pct: "{{ look.brightness }}"
+      transition: !input transition

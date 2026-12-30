@@ -1,0 +1,59 @@
+{
+  "entity": {
+    "switch": {
+      "follow_session": {
+        "default": "mdi:dice-d20-outline",
+        "state": {
+          "on": "mdi:dice-d20"
+        }
+      }
+    },
+    "sensor": {
+      "people": {
+        "default": "mdi:account-group"
+      },
+      "turn": {
+        "default": "mdi:sword-cross"
+      },
+      "ambience": {
+        "default": "mdi:weather-lightning-rainy"
+      },
+      "background": {
+        "default": "mdi:image"
+      }
+    },
+    "event": {
+      "roll": {
+        "default": "mdi:dice-d20"
+      },
+      "sound": {
+        "default": "mdi:volume-high"
+      }
+    },
+    "button": {
+      "next_scene": {
+        "default": "mdi:skip-next"
+      },
+      "next_turn": {
+        "default": "mdi:sword-cross"
+      },
+      "pause": {
+        "default": "mdi:hand-back-left"
+      },
+      "resume": {
+        "default": "mdi:play"
+      }
+    }
+  },
+  "services": {
+    "play_sound": {
+      "service": "mdi:volume-high"
+    },
+    "set_ambience": {
+      "service": "mdi:weather-lightning-rainy"
+    },
+    "start_timer": {
+      "service": "mdi:timer-play"
+    }
+  }
+}
