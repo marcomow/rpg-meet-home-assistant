@@ -4,8 +4,6 @@
 
 Your home follows the game at your [RPG Meet](https://rpgmeet.app) table. The lights turn blue when the storm starts, flash gold on a natural 20, and a button on the wall plays the next scene. It works with every table, free ones too.
 
-**Not released yet.** It is waiting for live events to be switched on at rpgmeet.app.
-
 ## Install
 
 You need Home Assistant 2026.3 or newer.

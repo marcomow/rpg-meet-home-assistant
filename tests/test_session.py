@@ -66,7 +66,7 @@ async def test_reconnects(hass, table, entry, state, monkeypatch) -> None:
     await until(lambda: table.connections == 2 and state("sensor.dragons_people") == "1")
 
 
-@pytest.mark.parametrize("code", [4003, 4006])
+@pytest.mark.parametrize("code", [4003, 4004, 4006])
 async def test_told_to_go(hass, table, entry, state, code) -> None:
     await turn(hass, True)
     await until(lambda: state("sensor.dragons_people") == "1")

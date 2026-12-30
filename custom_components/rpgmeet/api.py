@@ -18,7 +18,7 @@ EVENTS = [
 ]
 # Refusals that trying again does not change; any other is tried again.
 REFUSED = {403: "refused", 404: "refused", 422: "refused"}
-CLOSE_REPLACED, CLOSE_TOKEN, CLOSE_REMOVED = 4003, 4005, 4006
+CLOSE_REPLACED, CLOSE_GONE, CLOSE_TOKEN, CLOSE_REMOVED = 4003, 4004, 4005, 4006
 
 
 class RpgMeetError(Exception):
@@ -89,5 +89,5 @@ class RpgMeetClient:
             raise RpgMeetError(f"RPG Meet did not answer: {err}") from err
         if code == CLOSE_TOKEN:
             raise RpgMeetAuthError("The token was removed or has expired", "unauthorized")
-        if code in (CLOSE_REPLACED, CLOSE_REMOVED):
+        if code in (CLOSE_REPLACED, CLOSE_GONE, CLOSE_REMOVED):
             raise RpgMeetError("RPG Meet closed the connection", "replaced" if code == CLOSE_REPLACED else "refused")
