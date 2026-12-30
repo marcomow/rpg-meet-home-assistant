@@ -73,7 +73,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RpgMeetConfigEntry) -> b
     kept = {(DOMAIN, f"{entry.unique_id}_{table}") for table in entry.runtime_data}
     for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
         if not device.identifiers & kept:
-            devices.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
+            devices.async_remove_device(device.id)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     for session in entry.runtime_data.values():
         session.start()
