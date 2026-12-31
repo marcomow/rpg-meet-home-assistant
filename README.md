@@ -2,22 +2,35 @@
 
 <img src="custom_components/rpgmeet/brand/icon.png" alt="RPG Meet" width="96">
 
-Your home follows the game at your [RPG Meet](https://rpgmeet.app) table. The lights turn blue when the storm starts, flash gold on a natural 20, and a button on the wall plays the next scene. It works with every table, free ones too. [More on rpgmeet.app](https://rpgmeet.app/integrations/automation#home-assistant).
+Your home follows the game at your [RPG Meet](https://rpgmeet.app) table. The lights turn blue when the storm starts, flash gold on a natural 20, and a button on the wall plays the next scene. It works with every table, free ones too. [More on rpgmeet.app](https://rpgmeet.app/integrations#home-assistant).
 
 ## Install
 
 You need Home Assistant 2026.3 or newer.
 
-1. Open the repository in Home Assistant:
+1. In Home Assistant, go to **Settings > Marketplace**, search for **RPG Meet** and open it. This button opens it directly:
 
    [![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=marcomow&repository=rpg-meet-home-assistant&category=integration)
-
-   Or go to **Settings > Marketplace > Add from link** and paste `https://github.com/marcomow/rpg-meet-home-assistant`.
-2. Install it. Restart Home Assistant if it asks.
+2. Download it. Restart Home Assistant.
 3. In RPG Meet, open your account and make a token under **API and assistants**. Choose **Control** to use the buttons and actions, or **Read** if Home Assistant should only follow the game. You can limit the token to one table.
 4. In Home Assistant, go to **Settings > Devices & services > Add integration**, pick **RPG Meet**, paste the token and choose your tables.
 
+   [![Add the integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=rpgmeet)
+
 Each table becomes a device with its own events and controls. To add one later, press **Add table** on the RPG Meet page. The menu next to a table renames or deletes it.
+
+New versions show up under **Settings** like any other update. To install them without a click, make an automation; the new version starts working at the next restart:
+
+```yaml
+triggers:
+  - trigger: update.became_available
+    target:
+      entity_id: update.rpg_meet
+actions:
+  - action: update.install
+    target:
+      entity_id: update.rpg_meet
+```
 
 ## How it listens
 
